@@ -20,6 +20,7 @@
 </head>
 <body class="min-h-screen pb-28">
 
+  <!-- HEADER ADMIN (OCULTO NO MODO JOÃO) -->
   <header id="admin-header" class="max-w-7xl mx-auto mt-4 mb-6 mx-4 lg:mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 card p-4">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-xl">F</div>
@@ -36,33 +37,34 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <button onclick="abrirModoJoao()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-2 rounded-lg">📱 Simular Tela do João</button>
-      <select id="filterEmpresa" onchange="renderAll()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
+      <select id="filterEmpresa" onchange="syncFilters('admin')" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
         <option value="TODAS">Unidade: Todas</option>
         <option value="TeG Matriz">TeG Matriz</option>
         <option value="TeG Eventos">TeG Eventos</option>
       </select>
-      <select id="filterMes" onchange="renderAll()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
+      <select id="filterMes" onchange="syncFilters('admin')" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
         <option value="TODOS">Competência: Todas</option>
       </select>
       <button onclick="carregarDadosNuvem()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Sincronizar</button>
-      <button onclick="resetBase()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-lg">Zerar Base</button>
+      <button onclick="resetBase()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-lg">🔒 Zerar Base</button>
     </div>
   </header>
 
+  <!-- NAVEGAÇÃO ADMIN (3 ABAS) -->
   <nav id="admin-nav" class="max-w-7xl mx-auto mb-6 px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-3 gap-2">
     <button id="tab-pagar" onclick="switchTab('pagar')" class="tab-active py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📱 Visão João (Apenas Agendados) <span id="badge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-xs">0</span></button>
     <button id="tab-operacao" onclick="switchTab('operacao')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">⚙️ Operação & Conciliação <span id="badge-novos" class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-xs">0</span></button>
     <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📊 Dashboard Executivo</button>
   </nav>
 
-  <!-- VIEW 1: VISÃO JOÃO (SOMENTE STATUS = AGENDADO) -->
-  <main id="view-pagar" class="max-w-xl mx-auto px-4 pt-4 space-y-5">
-    <div id="joao-topbar" class="hidden flex items-center justify-between">
+  <!-- HEADER + NAVEGAÇÃO EXCLUSIVA DO JOÃO (PAGAR + DASHBOARD SOMENTE LEITURA) -->
+  <div id="joao-header-wrap" class="hidden max-w-xl mx-auto px-4 pt-4 space-y-3">
+    <div class="flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-lg">F</div>
         <div>
-          <h1 class="text-base font-extrabold text-white leading-tight">FINTEG • Pagamentos</h1>
-          <p class="text-[11px] text-slate-400">TeG Restaurante • Agendados</p>
+          <h1 class="text-base font-extrabold text-white leading-tight">FINTEG • TeG</h1>
+          <p class="text-[11px] text-slate-400">Pagamentos & Resumo Executivo</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -71,6 +73,31 @@
       </div>
     </div>
 
+    <!-- Filtros Rápidos para o João consultar o Dashboard por Unidade/Mês -->
+    <div class="grid grid-cols-2 gap-2">
+      <select id="joaoFilterEmpresa" onchange="syncFilters('joao')" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+        <option value="TODAS">Unidade: Todas</option>
+        <option value="TeG Matriz">TeG Matriz</option>
+        <option value="TeG Eventos">TeG Eventos</option>
+      </select>
+      <select id="joaoFilterMes" onchange="syncFilters('joao')" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+        <option value="TODOS">Mês: Todos</option>
+      </select>
+    </div>
+
+    <!-- Abas Exclusivas do João: Pagar Hoje vs Dashboard -->
+    <div class="grid grid-cols-2 gap-2">
+      <button id="jtab-pagar" onclick="switchTab('pagar')" class="tab-active py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+        💸 Pagar Hoje <span id="jbadge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px]">0</span>
+      </button>
+      <button id="jtab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+        📊 Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: VISÃO JOÃO (SOMENTE STATUS = AGENDADO) -->
+  <main id="view-pagar" class="max-w-xl mx-auto px-4 pt-4 space-y-5">
     <div class="card p-6 border-emerald-500/40 bg-gradient-to-br from-[#131c31] to-[#0f2922]">
       <div class="flex items-center justify-between">
         <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Agendado a Pagar</p>
@@ -94,7 +121,7 @@
       <div id="lista-pagos-hoje" class="hidden px-4 pb-4 space-y-2.5 border-t border-slate-800/70 pt-3"></div>
     </div>
 
-    <div class="fixed bottom-0 left-0 right-0 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
+    <div id="joao-footer-upload" class="fixed bottom-0 left-0 right-0 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
       <div class="max-w-xl mx-auto">
         <input type="file" id="uploadComprovantes" multiple accept=".pdf,image/*" onchange="processarComprovantesAutomatico(event)" class="hidden" />
         <button id="btn-upload-joao" onclick="document.getElementById('uploadComprovantes').click()" class="btn-primary w-full py-4 px-6 rounded-2xl text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">📤 Enviar Comprovantes Pagos</button>
@@ -102,7 +129,7 @@
     </div>
   </main>
 
-  <!-- VIEW 2: OPERAÇÃO & CONCILIAÇÃO -->
+  <!-- VIEW 2: OPERAÇÃO & CONCILIAÇÃO (EXCLUSIVO ADMIN) -->
   <main id="view-operacao" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-6 hidden">
     <div id="box-pendentes-vinculo" class="hidden card p-5 border-amber-500/50 bg-amber-500/10 space-y-3">
       <div class="flex items-center justify-between">
@@ -193,7 +220,7 @@
 
     <div class="card p-5">
       <h2 class="text-base font-bold text-white mb-1">Importar Bases CSV & Boletos/Prints (Exige Valor Exato + Anti-DANFE)</h2>
-      <p class="text-xs text-slate-400 mb-4">Só vincula automaticamente quando o <strong>Valor Exato</strong> do boleto/print bate com a conta (eliminando trocas entre fornecedores diferentes). Notas Fiscais (DANFE) são bloqueadas.</p>
+      <p class="text-xs text-slate-400 mb-4">Só vincula automaticamente quando o <strong>Valor Exato</strong> do boleto/print bate com a conta. Notas Fiscais (DANFE) são bloqueadas.</p>
       <div class="flex flex-wrap items-center gap-3">
         <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
           <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar itens já "Pago"
@@ -243,8 +270,8 @@
     </div>
   </main>
 
-  <!-- VIEW 3: DASHBOARD -->
-  <main id="view-dashboard" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-6 hidden">
+  <!-- VIEW 3: DASHBOARD EXECUTIVO (VISÍVEL PARA ANNA, GUILHERME E JOÃO) -->
+  <main id="view-dashboard" class="max-w-7xl mx-auto px-4 pt-4 lg:px-0 space-y-6 hidden">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="card p-5">
         <p class="text-xs text-slate-400 font-bold uppercase">Total Desembolsado / Previsto</p>
@@ -272,18 +299,20 @@
     </div>
   </main>
 
-  <!-- MODAL PREVIEW -->
-  <div id="modal-preview" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
-    <div class="card max-w-3xl w-full p-4 space-y-3 border-slate-700">
-      <div class="flex items-center justify-between">
+  <!-- MODAL PREVIEW INTERNO (IMAGENS E PDFs SEM SAIR DO APP) -->
+  <div id="modal-preview" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center p-3 sm:p-4 z-50">
+    <div class="card max-w-3xl w-full p-4 space-y-3 border-slate-700 flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between shrink-0">
         <h3 id="modal-preview-titulo" class="text-sm font-bold text-white truncate pr-4">Documento</h3>
-        <button onclick="document.getElementById('modal-preview').classList.add('hidden')" class="bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg font-bold text-xs">✕ Fechar</button>
+        <button onclick="fecharModalDocumento()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg font-bold text-xs">✕ Fechar</button>
       </div>
-      <div id="modal-preview-body" class="bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center min-h-[300px] max-h-[78vh]"></div>
+      <div id="modal-preview-body" class="bg-slate-950 rounded-xl overflow-y-auto flex flex-col items-center p-2 min-h-[260px] flex-1 space-y-3"></div>
     </div>
   </div>
 
   <script>
+    const SENHA_ZERAR_BASE = 'TEG2026';
+
     const SUPABASE_URL = 'https://eaikiosdgdrdtfjsnbcn.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
       'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhaWtpb3NkZ2RyZHRmanNuYmNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTMxMjIsImV4cCI6MjExMjA4OTEyMn0.' +
@@ -300,6 +329,7 @@
     let comprovantesSemVinculo = JSON.parse(localStorage.getItem('finteg_sem_vinculo') || '[]');
     let modoJoaoAtivo = new URLSearchParams(window.location.search).get('modo') === 'joao';
     let pagosHojeAberto = false;
+    let abaAtual = 'pagar';
 
     function carregarOCRScript() {
       return new Promise((resolve) => {
@@ -329,14 +359,31 @@
       document.getElementById('seta-pagos-hoje').textContent = pagosHojeAberto ? '▲ Ocultar' : '▼ Ver';
     }
 
+    function syncFilters(origem) {
+      if (origem === 'joao') {
+        document.getElementById('filterEmpresa').value = document.getElementById('joaoFilterEmpresa').value;
+        document.getElementById('filterMes').value = document.getElementById('joaoFilterMes').value;
+      } else {
+        document.getElementById('joaoFilterEmpresa').value = document.getElementById('filterEmpresa').value;
+        document.getElementById('joaoFilterMes').value = document.getElementById('filterMes').value;
+      }
+      renderAll();
+    }
+
     function aplicarModoTela() {
       const isJoao = modoJoaoAtivo;
       document.getElementById('admin-header').classList.toggle('hidden', isJoao);
       document.getElementById('admin-nav').classList.toggle('hidden', isJoao);
-      document.getElementById('joao-topbar').classList.toggle('hidden', !isJoao);
+      document.getElementById('joao-header-wrap').classList.toggle('hidden', !isJoao);
+
       const veioPorParametro = new URLSearchParams(window.location.search).get('modo') === 'joao';
       document.getElementById('btn-sair-simulacao').classList.toggle('hidden', !isJoao || veioPorParametro);
-      if (isJoao) switchTab('pagar');
+
+      if (isJoao && abaAtual === 'operacao') {
+        switchTab('pagar');
+      } else {
+        switchTab(abaAtual);
+      }
     }
 
     function abrirModoJoao() { modoJoaoAtivo = true; aplicarModoTela(); }
@@ -381,7 +428,14 @@
     }
 
     async function resetBase() {
-      if (!confirm('Deseja apagar TODOS os lançamentos e regras da nuvem?')) return;
+      const senhaDigitada = prompt('⚠️ AÇÃO CRÍTICA: Isso apagará TODOS os lançamentos e regras da nuvem.\n\nDigite a senha de segurança para confirmar:');
+      if (senhaDigitada === null) return;
+      if (senhaDigitada.trim() !== SENHA_ZERAR_BASE) {
+        alert('❌ Senha incorreta! A base de dados está protegida e nada foi apagado.');
+        return;
+      }
+      if (!confirm('Senha confirmada. Tem certeza absoluta que deseja zerar toda a base agora?')) return;
+
       setCloudStatus(true, '⏳ Limpando...');
       await db.from('lancamentos').delete().neq('id', '0');
       await db.from('regras_fornecedores').delete().neq('fornecedor', '0');
@@ -391,10 +445,19 @@
     }
 
     function switchTab(tab) {
+      if (modoJoaoAtivo && tab === 'operacao') tab = 'pagar';
+      abaAtual = tab;
+
       ['pagar', 'operacao', 'dashboard'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
         if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2';
+      });
+
+      // Atualiza visual das abas exclusivas do João
+      ['pagar', 'dashboard'].forEach(t => {
+        const jbtn = document.getElementById('jtab-' + t);
+        if (jbtn) jbtn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5';
       });
     }
 
@@ -599,7 +662,6 @@
         const valoresDoc = extrairValoresAvancado(textoBruto);
         const textoBusca = normalizarTextoBusca(textoBruto);
 
-        // TRAVA DEFINITIVA: EXIGE VALOR EXATO DO BOLETO/PRINT NA BASE (NUNCA CHUTA SÓ POR TEXTO)
         let candidatosValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
         if (candidatosValor.length === 0) {
           candidatosValor = lancamentos.filter(l => l.status.toLowerCase() !== 'pago' && !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
@@ -609,7 +671,6 @@
         if (candidatosValor.length === 1) {
           match = candidatosValor[0];
         } else if (candidatosValor.length > 1) {
-          // Desempata quando há 2 contas com exatamente o mesmo valor
           match = candidatosValor.find(l => vencimentoBateComTexto(l.vencimento, textoBruto)) ||
                   candidatosValor.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) ||
                   null;
@@ -792,17 +853,20 @@
 
     function renderAll() {
       const selMes = document.getElementById('filterMes');
+      const joaoSelMes = document.getElementById('joaoFilterMes');
       const currentMes = selMes.value;
       const meses = [...new Set(lancamentos.map(l => l.competencia).filter(Boolean))];
+
       selMes.innerHTML = '<option value="TODOS">Competência: Todas</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+      joaoSelMes.innerHTML = '<option value="TODOS">Mês: Todos</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
 
       const dados = getFiltered();
-      // REGRA ESTRITA JOÃO: Apenas status === 'agendado' (ignora 'novo' e 'pago')
       const agendados = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
       const pagos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'pago');
       const novos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'novo');
 
       document.getElementById('badge-pagar').textContent = agendados.length;
+      document.getElementById('jbadge-pagar').textContent = agendados.length;
       document.getElementById('badge-novos').textContent = novos.length;
 
       const btnLiberar = document.getElementById('btn-liberar-novos');
@@ -1022,12 +1086,46 @@
 
     function descartarPendente(idx) { comprovantesSemVinculo.splice(idx, 1); localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo)); renderAll(); }
 
-    function abrirDocumentoUrl(url, titulo) {
+    function fecharModalDocumento() {
+      document.getElementById('modal-preview').classList.add('hidden');
+      document.getElementById('modal-preview-body').innerHTML = '';
+    }
+
+    async function abrirDocumentoUrl(url, titulo) {
       if (!url) return;
-      if (url.toLowerCase().includes('.pdf')) { window.open(url, '_blank'); return; }
+      const modal = document.getElementById('modal-preview');
+      const body = document.getElementById('modal-preview-body');
       document.getElementById('modal-preview-titulo').textContent = titulo;
-      document.getElementById('modal-preview-body').innerHTML = `<img src="${url}" class="max-h-[75vh] object-contain" />`;
-      document.getElementById('modal-preview').classList.remove('hidden');
+      modal.classList.remove('hidden');
+
+      const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+      if (!isPdf) {
+        body.innerHTML = `<img src="${url}" class="max-h-[75vh] w-auto object-contain rounded-lg" />`;
+        return;
+      }
+
+      body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">⏳ Carregando boleto PDF dentro do app...</div>`;
+      try {
+        const pdf = await pdfjsLib.getDocument(url).promise;
+        body.innerHTML = '';
+        const totalPaginas = Math.min(pdf.numPages, 3);
+        for (let p = 1; p <= totalPaginas; p++) {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement('canvas');
+          canvas.className = 'w-full h-auto rounded-lg shadow-lg bg-white';
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          body.appendChild(canvas);
+        }
+      } catch (err) {
+        body.innerHTML = `
+          <div class="p-6 text-center space-y-3">
+            <p class="text-xs text-slate-300">Não foi possível renderizar a prévia direta neste navegador.</p>
+            <a href="${url}" target="_blank" class="inline-block btn-primary px-4 py-2 rounded-xl text-xs">Abrir PDF Externo</a>
+          </div>`;
+      }
     }
 
     function exportarCSVGweb() {
