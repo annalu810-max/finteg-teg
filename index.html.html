@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FINTEG • Pagamentos TeG</title>
+  <meta name="theme-color" content="#0b1120" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    body { background-color: #0b1120; color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; }
+    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 16px; }
+    .btn-primary { background-color: #10b981; color: #052e16; font-weight: 800; transition: all 0.15s; }
+    .btn-primary:hover { background-color: #34d399; }
+    .tab-active { background-color: #10b981; color: #052e16; font-weight: 700; }
+    .tab-inactive { background-color: #1e293b; color: #94a3b8; }
+    .input-dark { background-color: #0f172a; border: 1px solid #334155; color: #f1f5f9; border-radius: 10px; padding: 9px 11px; font-size: 12px; width: 100%; }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <header id="admin-header" class="max-w-7xl mx-auto mt-4 mb-6 mx-4 lg:mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 card p-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-xl">F</div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl font-extrabold text-white">FINTEG</h1>
+          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">TEG RESTAURANTE</span>
+          <span id="cloud-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">⏳ Conectando...</span>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">🛡️ Valor Exato + Anti-DANFE</span>
+        </div>
+        <p class="text-xs text-slate-400">Gestão Financeira • Anna & Guilherme</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="abrirModoJoao()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-2 rounded-lg">📱 Simular Tela do João</button>
+      <select id="filterEmpresa" onchange="renderAll()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
+        <option value="TODAS">Unidade: Todas</option>
+        <option value="TeG Matriz">TeG Matriz</option>
+        <option value="TeG Eventos">TeG Eventos</option>
+      </select>
+      <select id="filterMes" onchange="renderAll()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
+        <option value="TODOS">Competência: Todas</option>
+      </select>
+      <button onclick="carregarDadosNuvem()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Sincronizar</button>
+      <button onclick="resetBase()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-lg">Zerar Base</button>
+    </div>
+  </header>
+
+  <nav id="admin-nav" class="max-w-7xl mx-auto mb-6 px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <button id="tab-pagar" onclick="switchTab('pagar')" class="tab-active py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📱 Visão João (Apenas Agendados) <span id="badge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-xs">0</span></button>
+    <button id="tab-operacao" onclick="switchTab('operacao')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">⚙️ Operação & Conciliação <span id="badge-novos" class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-xs">0</span></button>
+    <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📊 Dashboard Executivo</button>
+  </nav>
+
+  <!-- VIEW 1: VISÃO JOÃO (SOMENTE STATUS = AGENDADO) -->
+  <main id="view-pagar" class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+    <div id="joao-topbar" class="hidden flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-lg">F</div>
+        <div>
+          <h1 class="text-base font-extrabold text-white leading-tight">FINTEG • Pagamentos</h1>
+          <p class="text-[11px] text-slate-400">TeG Restaurante • Agendados</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="carregarDadosNuvem()" class="bg-slate-800/90 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold">🔄 Atualizar</button>
+        <button id="btn-sair-simulacao" onclick="sairModoJoao()" class="hidden bg-slate-800 text-amber-300 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Voltar Admin</button>
+      </div>
+    </div>
+
+    <div class="card p-6 border-emerald-500/40 bg-gradient-to-br from-[#131c31] to-[#0f2922]">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Agendado a Pagar</p>
+        <span id="joao-qtd-contas" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0 contas</span>
+      </div>
+      <p id="kpi-total-hoje" class="text-4xl font-black text-white mt-2 tracking-tight">R$ 0,00</p>
+      <p id="kpi-quitado-hoje" class="text-xs text-emerald-300/80 mt-2">Já pago: R$ 0,00</p>
+    </div>
+
+    <div id="toast-joao" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold"></div>
+    <div id="lista-pagar-hoje" class="space-y-3.5"></div>
+
+    <div id="box-pagos-hoje" class="hidden card border-slate-800/90 overflow-hidden">
+      <button onclick="togglePagosHoje()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+        <div class="flex items-center gap-2">
+          <span class="text-emerald-400 text-sm">✅</span>
+          <span id="titulo-pagos-hoje" class="text-xs font-bold text-slate-200">Pagos (0)</span>
+        </div>
+        <span id="seta-pagos-hoje" class="text-xs text-slate-400 font-bold">▼ Ver</span>
+      </button>
+      <div id="lista-pagos-hoje" class="hidden px-4 pb-4 space-y-2.5 border-t border-slate-800/70 pt-3"></div>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
+      <div class="max-w-xl mx-auto">
+        <input type="file" id="uploadComprovantes" multiple accept=".pdf,image/*" onchange="processarComprovantesAutomatico(event)" class="hidden" />
+        <button id="btn-upload-joao" onclick="document.getElementById('uploadComprovantes').click()" class="btn-primary w-full py-4 px-6 rounded-2xl text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">📤 Enviar Comprovantes Pagos</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: OPERAÇÃO & CONCILIAÇÃO -->
+  <main id="view-operacao" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-6 hidden">
+    <div id="box-pendentes-vinculo" class="hidden card p-5 border-amber-500/50 bg-amber-500/10 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-amber-300">📎 Comprovantes Enviados Aguardando Vínculo Manual</h3>
+        <span class="text-xs text-amber-200/80">O João já enviou; associe à conta correspondente:</span>
+      </div>
+      <div id="lista-pendentes-vinculo" class="space-y-2"></div>
+    </div>
+
+    <div id="alerta-gweb" class="hidden card p-4 border-sky-500/40 bg-sky-500/10">
+      <p class="text-sm font-bold text-sky-300">ℹ️ Resumo Pagos Sem Comprovante Anexado (Gweb):</p>
+      <p id="alerta-gweb-texto" class="text-xs text-sky-200/90 mt-1"></p>
+    </div>
+
+    <div class="card p-5 border-emerald-500/30">
+      <div class="mb-3">
+        <h2 class="text-base font-bold text-white">✍️ Novo Lançamento (Com ou Sem Boleto)</h2>
+        <p class="text-xs text-slate-400">Somente itens com status <strong>Agendado</strong> aparecem na tela do João. Itens <strong>Novo</strong> ficam retidos aqui até você liberar.</p>
+      </div>
+      <form onsubmit="adicionarManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Origem / Tipo</label>
+          <select id="man-origem" onchange="toggleSetorManual()" class="input-dark">
+            <option value="Notion">Fornecedor / Guia</option>
+            <option value="Extras Forms">Extra / Freelancer</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Fornecedor / Descrição *</label>
+          <input type="text" id="man-fornecedor" required placeholder="Ex: Friboi, GRF, Mercado Livre" class="input-dark" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Empresa / Unidade</label>
+          <select id="man-empresa" class="input-dark">
+            <option value="TeG Matriz">TeG Matriz</option>
+            <option value="TeG Eventos">TeG Eventos</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Valor (R$) *</label>
+          <input type="text" id="man-valor" required placeholder="Ex: 450,00" class="input-dark" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Vencimento</label>
+          <input type="text" id="man-vencimento" placeholder="Ex: 07/12/2026" class="input-dark" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Competência</label>
+          <input type="text" id="man-competencia" value="12/2026" class="input-dark" />
+        </div>
+        <div id="wrap-man-classif">
+          <label class="block text-[11px] text-slate-400 mb-1">Classificação</label>
+          <select id="man-classif" class="input-dark">
+            <option value="Variável • Compras">Variável • Compras</option>
+            <option value="Custo Fixo">Custo Fixo</option>
+          </select>
+        </div>
+        <div id="wrap-man-setor" class="hidden">
+          <label class="block text-[11px] text-slate-400 mb-1">Praça / Setor</label>
+          <select id="man-setor" class="input-dark">
+            <option value="Cozinha">Cozinha</option>
+            <option value="Salão">Salão</option>
+            <option value="Louça ou Limpeza">Louça ou Limpeza</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Status Inicial</label>
+          <select id="man-status" class="input-dark">
+            <option value="Agendado">Agendado (Liberado p/ João)</option>
+            <option value="Novo">Novo (Retido no Admin)</option>
+            <option value="Pago">Pago</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-[11px] text-slate-400 mb-1">Código de Barras ou PIX Copia e Cola</label>
+          <input type="text" id="man-codigo" placeholder="Cole o código do boleto ou chave PIX" class="input-dark" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Foto / PDF do Boleto (Opcional)</label>
+          <input type="file" id="man-boleto-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" id="btn-salvar-manual" class="btn-primary w-full py-2.5 px-4 rounded-xl text-xs">+ Salvar Lançamento</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="text-base font-bold text-white mb-1">Importar Bases CSV & Boletos/Prints (Exige Valor Exato + Anti-DANFE)</h2>
+      <p class="text-xs text-slate-400 mb-4">Só vincula automaticamente quando o <strong>Valor Exato</strong> do boleto/print bate com a conta (eliminando trocas entre fornecedores diferentes). Notas Fiscais (DANFE) são bloqueadas.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar itens já "Pago"
+        </label>
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkApenasDezembro" class="accent-emerald-500" /> Apenas Dezembro
+        </label>
+        <input type="file" id="csvNotion" accept=".csv" onchange="importarCSVNotion(event)" class="hidden" />
+        <button onclick="document.getElementById('csvNotion').click()" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Notion</button>
+        <input type="file" id="pastaBoletosNotion" multiple accept=".pdf,image/*" onchange="vincularPastaBoletosNotion(event)" class="hidden" />
+        <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📂 Subir Boletos & Prints (PDF/JPG)</button>
+        <input type="file" id="csvExtras" accept=".csv" onchange="importarCSVExtras(event)" class="hidden" />
+        <button onclick="document.getElementById('csvExtras').click()" class="bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Extras</button>
+        <button onclick="exportarCSVGweb()" class="btn-primary px-4 py-2.5 rounded-xl text-xs ml-auto">📤 Exportar Fechamento Gweb (CSV)</button>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="text-base font-bold text-white mb-1">Regras De-Para Memorizadas (Custo Fixo vs. Variável)</h2>
+      <div id="lista-regras" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-3"></div>
+    </div>
+
+    <div class="card p-5 overflow-x-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Base Geral de Lançamentos</h2>
+          <p class="text-[11px] text-slate-400">Mude o status para <strong>Agendado</strong> apenas nas linhas que o João deve pagar.</p>
+        </div>
+        <button id="btn-liberar-novos" onclick="liberarTodosNovos()" class="hidden bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold">✅ Liberar Todos "Novo" p/ João (0)</button>
+      </div>
+      <table class="w-full text-left text-xs">
+        <thead class="text-slate-400 border-b border-slate-800">
+          <tr>
+            <th class="py-2 pr-3">Origem</th>
+            <th class="py-2 pr-3">Fornecedor</th>
+            <th class="py-2 pr-3">Vencimento</th>
+            <th class="py-2 pr-3">Valor</th>
+            <th class="py-2 pr-3">Boleto (Origem)</th>
+            <th class="py-2 pr-3">Status</th>
+            <th class="py-2 pr-3">Banco</th>
+            <th class="py-2 pr-3">Comprovante Pago</th>
+            <th class="py-2">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-geral" class="divide-y divide-slate-800/70"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- VIEW 3: DASHBOARD -->
+  <main id="view-dashboard" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-6 hidden">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-5">
+        <p class="text-xs text-slate-400 font-bold uppercase">Total Desembolsado / Previsto</p>
+        <p id="dash-total" class="text-2xl font-black text-white mt-1">R$ 0,00</p>
+      </div>
+      <div class="card p-5">
+        <p class="text-xs text-sky-400 font-bold uppercase">Custo Fixo</p>
+        <p id="dash-fixo" class="text-2xl font-black text-sky-400 mt-1">R$ 0,00</p>
+        <p id="dash-fixo-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      </div>
+      <div class="card p-5">
+        <p class="text-xs text-emerald-400 font-bold uppercase">Variável • Compras/Insumos</p>
+        <p id="dash-var-compras" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</p>
+        <p id="dash-var-compras-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      </div>
+      <div class="card p-5">
+        <p class="text-xs text-purple-400 font-bold uppercase">Variável • Extras/Freelancers</p>
+        <p id="dash-var-extras" class="text-2xl font-black text-purple-400 mt-1">R$ 0,00</p>
+        <p id="dash-var-extras-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="card p-5"><h3 class="text-sm font-bold text-white mb-3">Extras por Praça / Setor</h3><div id="dash-setores" class="space-y-3 text-xs"></div></div>
+      <div class="card p-5"><h3 class="text-sm font-bold text-white mb-3">Resumo de Saídas por Banco</h3><div id="dash-bancos" class="space-y-3 text-xs"></div></div>
+    </div>
+  </main>
+
+  <!-- MODAL PREVIEW -->
+  <div id="modal-preview" class="hidden fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
+    <div class="card max-w-3xl w-full p-4 space-y-3 border-slate-700">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-preview-titulo" class="text-sm font-bold text-white truncate pr-4">Documento</h3>
+        <button onclick="document.getElementById('modal-preview').classList.add('hidden')" class="bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg font-bold text-xs">✕ Fechar</button>
+      </div>
+      <div id="modal-preview-body" class="bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center min-h-[300px] max-h-[78vh]"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://eaikiosdgdrdtfjsnbcn.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
+      'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhaWtpb3NkZ2RyZHRmanNuYmNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTMxMjIsImV4cCI6MjExMjA4OTEyMn0.' +
+      'tFFdLuoKkYM6TmVs2re7LL72_0S6RduASa3FkpKuIZw';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    let lancamentos = [];
+    let regras = {};
+    let codigosCopiados = new Set();
+    let comprovantesSemVinculo = JSON.parse(localStorage.getItem('finteg_sem_vinculo') || '[]');
+    let modoJoaoAtivo = new URLSearchParams(window.location.search).get('modo') === 'joao';
+    let pagosHojeAberto = false;
+
+    function carregarOCRScript() {
+      return new Promise((resolve) => {
+        if (window.Tesseract) return resolve(true);
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    async function lerTextoImagemOCR(file) {
+      try {
+        const ok = await carregarOCRScript();
+        if (!ok || !window.Tesseract) return '';
+        const res = await Tesseract.recognize(file, 'por');
+        return res?.data?.text || '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function togglePagosHoje() {
+      pagosHojeAberto = !pagosHojeAberto;
+      document.getElementById('lista-pagos-hoje').classList.toggle('hidden', !pagosHojeAberto);
+      document.getElementById('seta-pagos-hoje').textContent = pagosHojeAberto ? '▲ Ocultar' : '▼ Ver';
+    }
+
+    function aplicarModoTela() {
+      const isJoao = modoJoaoAtivo;
+      document.getElementById('admin-header').classList.toggle('hidden', isJoao);
+      document.getElementById('admin-nav').classList.toggle('hidden', isJoao);
+      document.getElementById('joao-topbar').classList.toggle('hidden', !isJoao);
+      const veioPorParametro = new URLSearchParams(window.location.search).get('modo') === 'joao';
+      document.getElementById('btn-sair-simulacao').classList.toggle('hidden', !isJoao || veioPorParametro);
+      if (isJoao) switchTab('pagar');
+    }
+
+    function abrirModoJoao() { modoJoaoAtivo = true; aplicarModoTela(); }
+    function sairModoJoao() { modoJoaoAtivo = false; aplicarModoTela(); }
+
+    function setCloudStatus(ok, msg) {
+      const el = document.getElementById('cloud-status');
+      if (!el) return;
+      el.className = ok
+        ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      el.textContent = msg || (ok ? '☁️ Nuvem Conectada' : '⚠️ Erro');
+    }
+
+    function mostrarToastJoao(msg) {
+      const t = document.getElementById('toast-joao');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 6000);
+    }
+
+    async function carregarDadosNuvem() {
+      try {
+        setCloudStatus(true, '⏳ Sincronizando...');
+        const [resLanc, resRegras] = await Promise.all([
+          db.from('lancamentos').select('*').order('created_at', { ascending: false }),
+          db.from('regras_fornecedores').select('*')
+        ]);
+        if (resLanc.error) { setCloudStatus(false, '⚠️ ' + resLanc.error.message); return; }
+        lancamentos = (resLanc.data || []).map(row => ({
+          ...row,
+          status: String(row.status || 'Novo').trim(),
+          valor: Number(row.valor || 0)
+        }));
+        regras = {};
+        (resRegras.data || []).forEach(r => { regras[r.fornecedor] = r.classificacao; });
+        setCloudStatus(true, '☁️ Nuvem Conectada');
+        renderAll();
+      } catch (err) {
+        setCloudStatus(false, '⚠️ ' + err.message);
+      }
+    }
+
+    async function resetBase() {
+      if (!confirm('Deseja apagar TODOS os lançamentos e regras da nuvem?')) return;
+      setCloudStatus(true, '⏳ Limpando...');
+      await db.from('lancamentos').delete().neq('id', '0');
+      await db.from('regras_fornecedores').delete().neq('fornecedor', '0');
+      comprovantesSemVinculo = [];
+      localStorage.setItem('finteg_sem_vinculo', '[]');
+      await carregarDadosNuvem();
+    }
+
+    function switchTab(tab) {
+      ['pagar', 'operacao', 'dashboard'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2';
+      });
+    }
+
+    function toggleSetorManual() {
+      const isExtra = document.getElementById('man-origem').value === 'Extras Forms';
+      document.getElementById('wrap-man-setor').classList.toggle('hidden', !isExtra);
+      document.getElementById('wrap-man-classif').classList.toggle('hidden', isExtra);
+    }
+
+    async function uploadArquivoStorage(file, prefixo = '') {
+      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${prefixo}${Date.now()}_${cleanName}`;
+      const { error } = await db.storage.from('comprovantes').upload(path, file, { upsert: true });
+      if (error) return '';
+      const { data } = db.storage.from('comprovantes').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    function ehNotaFiscalNoTexto(texto) {
+      const t = texto.toLowerCase();
+      const sinaisDanfe = ['danfe', 'documento auxiliar da nota fiscal', 'nota fiscal eletrônica', 'nota fiscal eletronica', 'chave de acesso', 'natureza da operação', 'natureza da operacao', 'protocolo de autorização', 'base de cálculo do icms'];
+      const temSinalDanfe = sinaisDanfe.some(s => t.includes(s));
+      const temPagamento = t.includes('linha digitável') || t.includes('linha digitavel') || t.includes('ficha de compensação') || t.includes('pix copia e cola');
+      return temSinalDanfe && !temPagamento;
+    }
+
+    function extrairValoresAvancado(texto) {
+      const valores = new Set();
+      const matches = texto.match(/\d{1,3}(?:[.\s]\d{3})*[,.]\d{2}/g) || [];
+      matches.forEach(m => {
+        const limpo = m.replace(/\s/g, '');
+        let num = 0;
+        if (limpo.includes(',') && limpo.includes('.')) {
+          num = parseFloat(limpo.replace(/\./g, '').replace(',', '.'));
+        } else if (limpo.includes(',')) {
+          num = parseFloat(limpo.replace(',', '.'));
+        } else {
+          num = parseFloat(limpo);
+        }
+        if (num > 0 && num < 500000) valores.add(Number(num.toFixed(2)));
+      });
+
+      const blocos14 = texto.match(/\b\d{14}\b/g) || [];
+      blocos14.forEach(b => {
+        const centavos = parseInt(b.slice(4), 10);
+        if (centavos > 0 && centavos < 50000000) {
+          valores.add(Number((centavos / 100).toFixed(2)));
+        }
+      });
+
+      return Array.from(valores);
+    }
+
+    function vencimentoBateComTexto(vencimentoConta, textoDoc) {
+      const v = String(vencimentoConta || '').toLowerCase().trim();
+      const t = textoDoc.toLowerCase();
+      if (!v || v === '-' || v === 'hoje') return false;
+
+      const meses = {
+        '01': 'janeiro', '02': 'fevereiro', '03': 'marco', '04': 'abril',
+        '05': 'maio', '06': 'junho', '07': 'julho', '08': 'agosto',
+        '09': 'setembro', '10': 'outubro', '11': 'novembro', '12': 'dezembro'
+      };
+
+      const mExtenso = v.match(/(\d{1,2})\s+de\s+([a-zç]+)/);
+      if (mExtenso) {
+        const dia = mExtenso[1].padStart(2, '0');
+        const diaSemZero = String(parseInt(dia, 10));
+        const mesNome = mExtenso[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const mesNum = Object.keys(meses).find(k => meses[k] === mesNome);
+        if (mesNum && (t.includes(`${dia}/${mesNum}`) || t.includes(`${dia}-${mesNum}`) || t.includes(`${dia}.${mesNum}`))) return true;
+        if (t.includes(`${diaSemZero} de ${mExtenso[2]}`)) return true;
+      }
+
+      const mNum = v.match(/(\d{1,2})\/(\d{1,2})/);
+      if (mNum) {
+        const dia = mNum[1].padStart(2, '0');
+        const mes = mNum[2].padStart(2, '0');
+        if (t.includes(`${dia}/${mes}`) || t.includes(`${dia}-${mes}`)) return true;
+      }
+
+      return false;
+    }
+
+    function fornecedorBateComTexto(nomeFornecedor, textoBuscaNormalizado) {
+      const fornFull = normalizarTextoBusca(nomeFornecedor);
+      if (fornFull.length >= 6 && textoBuscaNormalizado.includes(fornFull)) return true;
+
+      const stop = [
+        'ltda', 'eireli', 'distribuidora', 'distribuidor', 'comercio', 'produtos',
+        'alimentos', 'industria', 'vendas', 'negocios', 'coronel', 'avenida',
+        'jardim', 'centro', 'cidade', 'paulo', 'santo', 'santa', 'brasil', 'nacional',
+        'silva', 'santos', 'oliveira', 'souza', 'pereira', 'costa', 'carvalho', 'almeida', 'ferreira'
+      ];
+      const palavras = nomeFornecedor
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(p => p.length >= 4 && !stop.includes(p));
+
+      if (palavras.length >= 2) {
+        const p1 = normalizarTextoBusca(palavras[0]);
+        const p2 = normalizarTextoBusca(palavras[1]);
+        return textoBuscaNormalizado.includes(p1) && textoBuscaNormalizado.includes(p2);
+      }
+
+      if (palavras.length === 1) {
+        const p1 = normalizarTextoBusca(palavras[0]);
+        return p1.length >= 6 && textoBuscaNormalizado.includes(p1);
+      }
+
+      return false;
+    }
+
+    async function adicionarManual(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-salvar-manual');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      const origem = document.getElementById('man-origem').value;
+      const fornecedor = document.getElementById('man-fornecedor').value.trim();
+      const empresa = document.getElementById('man-empresa').value;
+      const valor = parseBRL(document.getElementById('man-valor').value);
+      const vencimento = document.getElementById('man-vencimento').value.trim() || 'Hoje';
+      const competencia = document.getElementById('man-competencia').value.trim() || '12/2026';
+      const status = document.getElementById('man-status').value;
+      const codigo = document.getElementById('man-codigo').value.trim();
+      const classif = document.getElementById('man-classif').value;
+      const setor = document.getElementById('man-setor').value;
+      const boletoFile = document.getElementById('man-boleto-file').files[0];
+
+      if (!fornecedor || !valor) { btn.disabled = false; btn.textContent = '+ Salvar Lançamento'; return alert('Preencha o nome e um valor válido.'); }
+
+      let boletoUrl = boletoFile ? await uploadArquivoStorage(boletoFile, 'boleto_') : '';
+      if (origem === 'Notion') await db.from('regras_fornecedores').upsert({ fornecedor, classificacao: classif });
+
+      const { error } = await db.from('lancamentos').insert({
+        id: 'M-' + Date.now(), origem, fornecedor, empresa, vencimento, competencia, valor, status, codigo,
+        setor: origem === 'Extras Forms' ? setor : '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: boletoUrl
+      });
+      btn.disabled = false; btn.textContent = '+ Salvar Lançamento';
+      if (error) return alert('Erro: ' + error.message);
+
+      document.getElementById('man-fornecedor').value = '';
+      document.getElementById('man-valor').value = '';
+      document.getElementById('man-codigo').value = '';
+      document.getElementById('man-boleto-file').value = '';
+      await carregarDadosNuvem();
+    }
+
+    async function anexarBoletoLinha(id, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      setCloudStatus(true, '⏳ Subindo boleto...');
+      const url = await uploadArquivoStorage(file, 'boleto_');
+      if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', id); await carregarDadosNuvem(); }
+    }
+
+    async function removerBoletoLinha(id) {
+      if (!confirm('Remover o boleto anexado desta linha?')) return;
+      await db.from('lancamentos').update({ boleto_url: '' }).eq('id', id);
+      await carregarDadosNuvem();
+    }
+
+    async function liberarTodosNovos() {
+      const novos = getFiltered().filter(d => d.status.toLowerCase() === 'novo');
+      if (!novos.length || !confirm(`Liberar TODOS os ${novos.length} lançamento(s) "Novo" para "Agendado" (Tela do João)?`)) return;
+      await db.from('lancamentos').update({ status: 'Agendado' }).in('id', novos.map(n => n.id));
+      await carregarDadosNuvem();
+    }
+
+    function normalizarTextoBusca(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    async function vincularPastaBoletosNotion(e) {
+      const files = Array.from(e.target.files).filter(f => /\.(pdf|png|jpg|jpeg|webp)$/i.test(f.name));
+      if (!files.length) return alert('Nenhum PDF ou imagem encontrado.');
+
+      const btn = document.getElementById('btn-pasta-boletos');
+      btn.disabled = true;
+      const semBoleto = lancamentos.filter(l => !l.boleto_url);
+      let vinculados = 0, notasIgnoradas = 0, naoEncontrados = [];
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        const nomeLower = file.name.toLowerCase();
+        if (/\b(nf|nfe|danfe|nota)\b/.test(nomeLower)) { notasIgnoradas++; continue; }
+
+        const isPdf = file.type === 'application/pdf' || nomeLower.endsWith('.pdf');
+        let textoBruto = decodeURIComponent(file.name);
+
+        if (isPdf) {
+          btn.textContent = `⏳ Lendo PDF ${idx + 1}/${files.length}...`;
+          textoBruto += ' ' + await lerTextoPDF(file);
+        } else {
+          btn.textContent = `⏳ OCR JPG ${idx + 1}/${files.length}...`;
+          textoBruto += ' ' + await lerTextoImagemOCR(file);
+        }
+
+        if (ehNotaFiscalNoTexto(textoBruto)) { notasIgnoradas++; continue; }
+
+        const valoresDoc = extrairValoresAvancado(textoBruto);
+        const textoBusca = normalizarTextoBusca(textoBruto);
+
+        // TRAVA DEFINITIVA: EXIGE VALOR EXATO DO BOLETO/PRINT NA BASE (NUNCA CHUTA SÓ POR TEXTO)
+        let candidatosValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+        if (candidatosValor.length === 0) {
+          candidatosValor = lancamentos.filter(l => l.status.toLowerCase() !== 'pago' && !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+        }
+
+        let match = null;
+        if (candidatosValor.length === 1) {
+          match = candidatosValor[0];
+        } else if (candidatosValor.length > 1) {
+          // Desempata quando há 2 contas com exatamente o mesmo valor
+          match = candidatosValor.find(l => vencimentoBateComTexto(l.vencimento, textoBruto)) ||
+                  candidatosValor.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) ||
+                  null;
+        }
+
+        if (match) {
+          match._boletoMatched = true;
+          const url = await uploadArquivoStorage(file, 'boleto_');
+          if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', match.id); vinculados++; }
+        } else {
+          naoEncontrados.push(`${file.name} (valores lidos: ${valoresDoc.map(v => formatBRL(v)).join(', ') || 'nenhum'})`);
+        }
+      }
+
+      await carregarDadosNuvem();
+      btn.disabled = false; btn.textContent = '📂 Subir Boletos & Prints (PDF/JPG)';
+      e.target.value = '';
+      let msg = `Concluído! ${vinculados} vinculado(s) pelo valor exato e ${notasIgnoradas} Nota(s) Fiscal(is) bloqueadas.`;
+      if (naoEncontrados.length > 0 && naoEncontrados.length <= 6) msg += `\n\nNão vinculados (sem valor correspondente na base):\n• ` + naoEncontrados.join('\n• ');
+      alert(msg);
+    }
+
+    async function alterarStatus(id, novoStatus) { await db.from('lancamentos').update({ status: novoStatus }).eq('id', id); await carregarDadosNuvem(); }
+    async function alterarBancoLinha(id, novoBanco) { await db.from('lancamentos').update({ banco: novoBanco }).eq('id', id); await carregarDadosNuvem(); }
+    async function excluirItem(id) { if (confirm('Excluir este lançamento?')) { await db.from('lancamentos').delete().eq('id', id); await carregarDadosNuvem(); } }
+
+    function formatBRL(val) { return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function parseBRL(str) {
+      if (typeof str === 'number') return str;
+      if (!str) return 0;
+      return parseFloat(String(str).replace(/[R$\s.]/g, '').replace(',', '.')) || 0;
+    }
+
+    function parseFullCSV(text) {
+      const cleanText = text.replace(/^\uFEFF/, '');
+      const firstLine = cleanText.split(/\r?\n/)[0] || '';
+      const sep = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+      const rows = []; let row = [], cur = '', inQuotes = false;
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i], next = cleanText[i + 1];
+        if (ch === '"') { if (inQuotes && next === '"') { cur += '"'; i++; } else inQuotes = !inQuotes; }
+        else if (ch === sep && !inQuotes) { row.push(cur.trim()); cur = ''; }
+        else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) { if (ch === '\r') i++; row.push(cur.trim()); if (row.some(c => c !== '')) rows.push(row); row = []; cur = ''; }
+        else cur += ch;
+      }
+      if (cur !== '' || row.length > 0) { row.push(cur.trim()); if (row.some(c => c !== '')) rows.push(row); }
+      return rows;
+    }
+
+    function normalizarStatusNotion(raw) {
+      const s = String(raw || '').toLowerCase();
+      if (s.includes('pago')) return 'Pago';
+      if (s.includes('agendado')) return 'Agendado';
+      return 'Novo';
+    }
+
+    function ehDezembro(...campos) {
+      return campos.some(val => { const s = String(val || '').toLowerCase(); return s.includes('dez') || s.includes('/12/') || s.includes('-12-') || s.includes('12/2026') || s === '12'; });
+    }
+
+    function jaExisteNaBase(fornecedor, valor, vencimento) {
+      const fNorm = normalizarTextoBusca(fornecedor);
+      return lancamentos.some(l => normalizarTextoBusca(l.fornecedor) === fNorm && Math.abs(l.valor - valor) < 0.01 && String(l.vencimento || '').trim() === String(vencimento || '').trim());
+    }
+
+    function importarCSVNotion(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const ignorarPagos = document.getElementById('chkIgnorarPagos').checked;
+      const apenasDezembro = document.getElementById('chkApenasDezembro').checked;
+      const reader = new FileReader();
+      reader.onload = async function(evt) {
+        const rows = parseFullCSV(evt.target.result);
+        if (rows.length < 2) return alert('Arquivo CSV vazio.');
+        const headers = rows[0].map(h => h.toLowerCase().trim());
+        const idxForn = headers.findIndex(h => h === 'fornecedor' || h.includes('fornecedor'));
+        const idxEmp = headers.findIndex(h => h === 'empresa' || h.includes('empresa'));
+        const idxVenc = headers.findIndex(h => h === 'vencimento' || h.includes('vencimento'));
+        const idxVal = headers.findIndex(h => h === 'valor' || h.includes('valor'));
+        const idxStat = headers.findIndex(h => h === 'status' || h.includes('status'));
+        const idxCod = headers.findIndex(h => h.includes('barra') || h.includes('pix') || h.includes('código') || h.includes('codigo'));
+        const idxComp = headers.findIndex(h => h.includes('compet') || h.includes('mês') || h.includes('mes'));
+        const idxBoleto = headers.findIndex(h => h.includes('boleto') || h.includes('anexo') || h.includes('arquivo') || h.includes('pdf'));
+
+        const novosRegistros = [], novasRegras = {};
+        let ignorados = 0, duplicados = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i];
+          const fornecedor = (cols[idxForn] || '').replace(/\s+/g, ' ').trim();
+          const valor = parseBRL(cols[idxVal]);
+          if (!fornecedor && !valor) continue;
+          const statusNorm = normalizarStatusNotion(cols[idxStat]);
+          const venc = cols[idxVenc] || '-';
+          const comp = cols[idxComp] || '';
+          if (ignorarPagos && statusNorm === 'Pago') { ignorados++; continue; }
+          if (apenasDezembro && !ehDezembro(venc, comp)) { ignorados++; continue; }
+          const nomeForn = fornecedor || 'Fornecedor Não Informado';
+          if (jaExisteNaBase(nomeForn, valor, venc)) { duplicados++; continue; }
+          if (!regras[nomeForn]) novasRegras[nomeForn] = 'Variável • Compras';
+          let rawBoleto = idxBoleto >= 0 ? (cols[idxBoleto] || '') : '';
+          const matchUrl = rawBoleto.match(/https?:\/\/[^\s,)]+/);
+          novosRegistros.push({
+            id: 'N-' + Date.now() + '-' + i, origem: 'Notion', fornecedor: nomeForn, empresa: cols[idxEmp] || 'TeG Matriz',
+            vencimento: venc, competencia: comp || '12/2026', valor, status: statusNorm, codigo: cols[idxCod] || '',
+            setor: '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: matchUrl ? matchUrl[0] : ''
+          });
+        }
+
+        if (novosRegistros.length > 0) {
+          const regrasArray = Object.entries(novasRegras).map(([fornecedor, classificacao]) => ({ fornecedor, classificacao }));
+          if (regrasArray.length > 0) await db.from('regras_fornecedores').upsert(regrasArray);
+          await db.from('lancamentos').insert(novosRegistros);
+        }
+        await carregarDadosNuvem();
+        alert(`${novosRegistros.length} importados! (${duplicados} duplicados, ${ignorados} filtrados)`);
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function importarCSVExtras(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const ignorarPagos = document.getElementById('chkIgnorarPagos').checked;
+      const apenasDezembro = document.getElementById('chkApenasDezembro').checked;
+      const reader = new FileReader();
+      reader.onload = async function(evt) {
+        const rows = parseFullCSV(evt.target.result);
+        if (rows.length < 2) return alert('Arquivo CSV vazio.');
+        const headers = rows[0].map(h => h.toLowerCase().trim());
+        const idxCarimbo = headers.findIndex(h => h.includes('carimbo'));
+        const idxNome = headers.findIndex(h => h.includes('nome'));
+        const idxSetor = headers.findIndex(h => h.includes('setor') || h.includes('praca') || h.includes('praça'));
+        const idxData = headers.findIndex(h => h.includes('data da diaria') || h.includes('data da diária'));
+        const idxVal = headers.findIndex(h => h.includes('valor'));
+        const idxPix = headers.findIndex(h => h.includes('chave pix'));
+        const idxOrig = headers.findIndex(h => h.includes('origem da baixa'));
+        const idxDtPg = headers.findIndex(h => h.includes('data do pagamento'));
+
+        const novosRegistros = [];
+        let ignorados = 0, duplicados = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = rows[i];
+          const nome = (cols[idxNome] || '').trim();
+          const valor = parseBRL(cols[idxVal]);
+          if (!valor && !nome) continue;
+          const dtPgRaw = (cols[idxDtPg] || '').trim();
+          const dtPgLower = dtPgRaw.toLowerCase();
+          if (dtPgLower.includes('não pagar') || dtPgLower.includes('nao pagar') || dtPgLower.includes('errado')) { ignorados++; continue; }
+          const origemBaixa = (cols[idxOrig] || '').toLowerCase();
+          const jaPagoCaixa = origemBaixa.includes('dinheiro') || origemBaixa.includes('caixa');
+          const isAgendadoTexto = dtPgLower.includes('agendado');
+          const status = (jaPagoCaixa || (dtPgRaw !== '' && !isAgendadoTexto)) ? 'Pago' : 'Agendado';
+          if (ignorarPagos && status === 'Pago') { ignorados++; continue; }
+          if (apenasDezembro && !ehDezembro(cols[idxData], dtPgRaw, cols[idxCarimbo])) { ignorados++; continue; }
+          const vencExibicao = isAgendadoTexto ? dtPgRaw.replace(/agendado para o dia\s*/i, '') : (cols[idxData] || 'Hoje');
+          const nomeForn = nome || 'Freelancer';
+          if (jaExisteNaBase(nomeForn, valor, vencExibicao)) { duplicados++; continue; }
+
+          novosRegistros.push({
+            id: 'E-' + Date.now() + '-' + i, origem: 'Extras Forms', fornecedor: nomeForn, empresa: 'TeG Matriz',
+            vencimento: vencExibicao, competencia: '12/2026', valor, status, codigo: cols[idxPix] || '',
+            setor: cols[idxSetor] || 'Outro', banco: jaPagoCaixa ? 'Caixa Interno' : '', comprovante: jaPagoCaixa ? 'Caixa Interno' : '',
+            comprovante_url: '', boleto_url: ''
+          });
+        }
+        if (novosRegistros.length > 0) await db.from('lancamentos').insert(novosRegistros);
+        await carregarDadosNuvem();
+        alert(`${novosRegistros.length} Extras importados! (${duplicados} duplicados, ${ignorados} filtrados)`);
+        e.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function getFiltered() {
+      const emp = document.getElementById('filterEmpresa').value;
+      const mes = document.getElementById('filterMes').value;
+      return lancamentos.filter(item => (emp === 'TODAS' || item.empresa === emp) && (mes === 'TODOS' || item.competencia === mes));
+    }
+
+    function renderAll() {
+      const selMes = document.getElementById('filterMes');
+      const currentMes = selMes.value;
+      const meses = [...new Set(lancamentos.map(l => l.competencia).filter(Boolean))];
+      selMes.innerHTML = '<option value="TODOS">Competência: Todas</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+
+      const dados = getFiltered();
+      // REGRA ESTRITA JOÃO: Apenas status === 'agendado' (ignora 'novo' e 'pago')
+      const agendados = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+      const pagos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'pago');
+      const novos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'novo');
+
+      document.getElementById('badge-pagar').textContent = agendados.length;
+      document.getElementById('badge-novos').textContent = novos.length;
+
+      const btnLiberar = document.getElementById('btn-liberar-novos');
+      if (novos.length > 0) { btnLiberar.classList.remove('hidden'); btnLiberar.textContent = `✅ Liberar Todos "Novo" p/ João (${novos.length})`; }
+      else btnLiberar.classList.add('hidden');
+
+      const totalAgendado = agendados.reduce((s, x) => s + x.valor, 0);
+      const totalPago = pagos.reduce((s, x) => s + x.valor, 0);
+      document.getElementById('kpi-total-hoje').textContent = formatBRL(totalAgendado);
+      document.getElementById('kpi-quitado-hoje').textContent = `Já pago: ${formatBRL(totalPago)}`;
+      document.getElementById('joao-qtd-contas').textContent = `${agendados.length} ${agendados.length === 1 ? 'conta' : 'contas'}`;
+
+      const listaPagar = document.getElementById('lista-pagar-hoje');
+      listaPagar.innerHTML = agendados.length === 0
+        ? `<div class="card p-8 text-center space-y-2 border-slate-800"><p class="text-2xl">✅</p><p class="text-base font-bold text-white">Tudo pago por hoje!</p><p class="text-xs text-slate-400">Nenhuma conta com status Agendado pendente.</p></div>`
+        : agendados.map(item => {
+            const foiCopiado = codigosCopiados.has(item.id);
+            return `
+              <div class="card p-4 space-y-3 border-slate-800">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 class="font-extrabold text-base text-white">${item.fornecedor}</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Vencimento: ${item.vencimento} • ${item.empresa}</p>
+                  </div>
+                  <span class="font-black text-lg text-emerald-400 whitespace-nowrap">${formatBRL(item.valor)}</span>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  ${item.boleto_url
+                    ? `<button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Boleto')" class="inline-flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-xl text-xs font-bold">👁️ Ver Boleto / Guia</button>`
+                    : `<span class="inline-flex items-center gap-1.5 bg-purple-500/15 text-purple-300 border border-purple-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold">⚡ PIX Direto (Sem Boleto)</span>`}
+                  ${foiCopiado ? `<span class="text-[11px] font-bold text-emerald-400">✓ Código copiado</span>` : ''}
+                </div>
+                ${item.codigo
+                  ? `<button onclick="copiarCodigoJoao('${item.id}', '${item.codigo.replace(/'/g, "\\'")}')" class="w-full py-3 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${foiCopiado ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">${foiCopiado ? '✓ Copiado! Colar no Banco' : '📋 Copiar Código de Barras / PIX'}</button>`
+                  : `<div class="text-center py-2 rounded-xl bg-slate-900 text-slate-500 text-xs">Sem código cadastrado — confira o boleto acima</div>`}
+              </div>`;
+          }).join('');
+
+      const boxPagos = document.getElementById('box-pagos-hoje');
+      const listaPagos = document.getElementById('lista-pagos-hoje');
+      if (pagos.length > 0) {
+        boxPagos.classList.remove('hidden');
+        document.getElementById('titulo-pagos-hoje').textContent = `Pagos (${pagos.length} • ${formatBRL(totalPago)})`;
+        listaPagos.innerHTML = pagos.map(p => `
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-200 truncate">${p.fornecedor}</p>
+              <p class="text-[11px] text-slate-400">${formatBRL(p.valor)} ${p.banco ? '• ' + p.banco : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${p.boleto_url ? `<button onclick="abrirDocumentoUrl('${p.boleto_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Boleto')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Boleto</button>` : ''}
+              ${p.comprovante_url ? `<button onclick="abrirDocumentoUrl('${p.comprovante_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Recibo</button>` : ''}
+            </div>
+          </div>`).join('');
+      } else boxPagos.classList.add('hidden');
+
+      const boxPend = document.getElementById('box-pendentes-vinculo');
+      const listaPend = document.getElementById('lista-pendentes-vinculo');
+      if (comprovantesSemVinculo.length > 0) {
+        boxPend.classList.remove('hidden');
+        listaPend.innerHTML = comprovantesSemVinculo.map((c, idx) => `
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs"><span class="font-bold text-white">${c.name}</span><span class="text-slate-400 ml-2">Banco: ${c.banco || '-'} • Valor lido: ${c.valorLido ? formatBRL(c.valorLido) : '-'}</span></div>
+            <div class="flex items-center gap-2">
+              <select id="sel-vinc-${idx}" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-white">${agendados.map(a => `<option value="${a.id}">${a.fornecedor} (${formatBRL(a.valor)})</option>`).join('')}</select>
+              <button onclick="vincularManualAdmin(${idx})" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Vincular</button>
+              <button onclick="descartarPendente(${idx})" class="text-slate-400 hover:text-rose-400 text-xs px-2">✕</button>
+            </div>
+          </div>`).join('');
+      } else boxPend.classList.add('hidden');
+
+      const listaRegras = document.getElementById('lista-regras');
+      const fornecedoresUnicos = Object.keys(regras);
+      listaRegras.innerHTML = fornecedoresUnicos.length === 0 ? `<p class="text-xs text-slate-500 col-span-3">Sem regras ainda.</p>` : fornecedoresUnicos.map(f => `
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-200 truncate">${f}</span>
+          <select onchange="alterarRegra('${f.replace(/'/g, "\\'")}', this.value)" class="bg-slate-800 text-xs rounded px-2 py-1 text-emerald-300 border border-slate-700">
+            <option value="Custo Fixo" ${regras[f] === 'Custo Fixo' ? 'selected' : ''}>Custo Fixo</option>
+            <option value="Variável • Compras" ${regras[f] === 'Variável • Compras' ? 'selected' : ''}>Variável • Compras</option>
+          </select>
+        </div>`).join('');
+
+      const tbody = document.getElementById('tabela-geral');
+      tbody.innerHTML = dados.length === 0
+        ? `<tr><td colspan="9" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado.</td></tr>`
+        : dados.map(item => {
+            const st = String(item.status || '').trim().toLowerCase();
+            return `
+              <tr>
+                <td class="py-2.5 pr-3 text-slate-400">${item.origem}</td>
+                <td class="py-2.5 pr-3 font-semibold text-white">${item.fornecedor}</td>
+                <td class="py-2.5 pr-3 text-slate-300">${item.vencimento}</td>
+                <td class="py-2.5 pr-3 font-bold text-slate-200">${formatBRL(item.valor)}</td>
+                <td class="py-2.5 pr-3">
+                  ${item.boleto_url
+                    ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Boleto')" class="bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-1 rounded text-[11px] font-semibold">👁️ Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                    : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-sky-300 underline">+ Anexar<input type="file" accept=".pdf,image/*" onchange="anexarBoletoLinha('${item.id}', event)" class="hidden" /></label>`}
+                </td>
+                <td class="py-2.5 pr-3">
+                  <select onchange="alterarStatus('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
+                    <option value="Novo" ${st === 'novo' ? 'selected' : ''}>Novo</option>
+                    <option value="Agendado" ${st === 'agendado' ? 'selected' : ''}>Agendado</option>
+                    <option value="Pago" ${st === 'pago' ? 'selected' : ''}>Pago</option>
+                  </select>
+                </td>
+                <td class="py-2.5 pr-3">
+                  <select onchange="alterarBancoLinha('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+                    <option value="" ${!item.banco ? 'selected' : ''}>-</option>
+                    <option value="PAGBANK" ${item.banco === 'PAGBANK' ? 'selected' : ''}>PAGBANK</option>
+                    <option value="SICREDI" ${item.banco === 'SICREDI' ? 'selected' : ''}>SICREDI</option>
+                    <option value="BRADESCO" ${item.banco === 'BRADESCO' ? 'selected' : ''}>BRADESCO</option>
+                    <option value="MERCADO PAGO" ${item.banco === 'MERCADO PAGO' ? 'selected' : ''}>MERCADO PAGO</option>
+                    <option value="PICPAY" ${item.banco === 'PICPAY' ? 'selected' : ''}>PICPAY</option>
+                  </select>
+                </td>
+                <td class="py-2.5 pr-3">${item.comprovante_url ? `<button onclick="abrirDocumentoUrl('${item.comprovante_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded text-[11px] font-semibold">📎 Abrir</button>` : `<span class="text-slate-500">-</span>`}</td>
+                <td class="py-2.5"><button onclick="excluirItem('${item.id}')" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
+              </tr>`;
+          }).join('');
+
+      const totalGeral = dados.reduce((s, x) => s + x.valor, 0);
+      const valFixo = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] === 'Custo Fixo').reduce((s, x) => s + x.valor, 0);
+      const valCompras = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] !== 'Custo Fixo').reduce((s, x) => s + x.valor, 0);
+      const valExtras = dados.filter(x => x.origem !== 'Notion').reduce((s, x) => s + x.valor, 0);
+      document.getElementById('dash-total').textContent = formatBRL(totalGeral);
+      document.getElementById('dash-fixo').textContent = formatBRL(valFixo);
+      document.getElementById('dash-fixo-pct').textContent = `${totalGeral ? ((valFixo / totalGeral) * 100).toFixed(1) : 0}% do total`;
+      document.getElementById('dash-var-compras').textContent = formatBRL(valCompras);
+      document.getElementById('dash-var-compras-pct').textContent = `${totalGeral ? ((valCompras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+      document.getElementById('dash-var-extras').textContent = formatBRL(valExtras);
+      document.getElementById('dash-var-extras-pct').textContent = `${totalGeral ? ((valExtras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+
+      const setores = {};
+      dados.filter(x => x.origem !== 'Notion').forEach(x => { setores[x.setor] = (setores[x.setor] || 0) + x.valor; });
+      document.getElementById('dash-setores').innerHTML = Object.keys(setores).length === 0 ? '<p class="text-slate-500">Sem extras.</p>' : Object.entries(setores).map(([s, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${s}</span><span class="font-bold text-purple-300">${formatBRL(v)}</span></div>`).join('');
+
+      const bancos = {};
+      pagos.forEach(x => { const b = x.banco || 'Sem Banco'; bancos[b] = (bancos[b] || 0) + x.valor; });
+      document.getElementById('dash-bancos').innerHTML = Object.keys(bancos).length === 0 ? '<p class="text-slate-500">Sem pagamentos.</p>' : Object.entries(bancos).map(([b, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${b}</span><span class="font-bold text-emerald-400">${formatBRL(v)}</span></div>`).join('');
+    }
+
+    function copiarCodigoJoao(id, cod) { navigator.clipboard.writeText(cod); codigosCopiados.add(id); renderAll(); }
+    async function alterarRegra(forn, val) { await db.from('regras_fornecedores').upsert({ fornecedor: forn, classificacao: val }); await carregarDadosNuvem(); }
+
+    function detectarBancoNoTexto(texto) {
+      const t = texto.toLowerCase();
+      if (t.includes('pagbank') || t.includes('pagseguro')) return 'PAGBANK';
+      if (t.includes('sicredi')) return 'SICREDI';
+      if (t.includes('bradesco')) return 'BRADESCO';
+      if (t.includes('mercado pago') || t.includes('mercadopago')) return 'MERCADO PAGO';
+      if (t.includes('picpay')) return 'PICPAY';
+      return '';
+    }
+
+    async function lerTextoPDF(file) {
+      try {
+        if (!window.pdfjsLib) return '';
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        let fullText = '';
+        for (let p = 1; p <= Math.min(pdf.numPages, 2); p++) {
+          const content = await (await pdf.getPage(p)).getTextContent();
+          fullText += ' ' + content.items.map(i => i.str).join(' ');
+        }
+        return fullText;
+      } catch (err) { return ''; }
+    }
+
+    async function processarComprovantesAutomatico(e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      const btn = document.getElementById('btn-upload-joao');
+      btn.disabled = true;
+      const agendados = getFiltered().filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+      let baixadosAuto = 0, enviadosRevisao = 0;
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx];
+        btn.textContent = `⏳ Lendo ${idx + 1}/${files.length}...`;
+        const publicUrl = await uploadArquivoStorage(file, 'comp_');
+        let textoInterno = file.name;
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        textoInterno += ' ' + (isPdf ? await lerTextoPDF(file) : await lerTextoImagemOCR(file));
+
+        const valoresEncontrados = extrairValoresAvancado(textoInterno);
+        const bancoDetectado = detectarBancoNoTexto(textoInterno);
+        const textoBusca = normalizarTextoBusca(textoInterno);
+
+        const candValor = agendados.filter(a => !a._matched && valoresEncontrados.some(v => Math.abs(v - a.valor) <= 0.05));
+        let match = candValor.length === 1 ? candValor[0] : (candValor.find(a => fornecedorBateComTexto(a.fornecedor, textoBusca)) || null);
+
+        if (match) {
+          match._matched = true;
+          await db.from('lancamentos').update({ status: 'Pago', banco: bancoDetectado || match.banco || '', comprovante: file.name, comprovante_url: publicUrl }).eq('id', match.id);
+          baixadosAuto++;
+        } else {
+          comprovantesSemVinculo.push({ name: file.name, publicUrl, banco: bancoDetectado, valorLido: valoresEncontrados[0] || 0 });
+          enviadosRevisao++;
+        }
+      }
+
+      localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+      await carregarDadosNuvem();
+      btn.disabled = false; btn.textContent = '📤 Enviar Comprovantes Pagos';
+      e.target.value = '';
+      mostrarToastJoao(baixadosAuto > 0 ? `✅ ${baixadosAuto} baixado(s) automaticamente!` : `📥 ${enviadosRevisao} enviado(s) para conferência.`);
+    }
+
+    async function vincularManualAdmin(idx) {
+      const comp = comprovantesSemVinculo[idx];
+      const contaId = document.getElementById('sel-vinc-' + idx)?.value;
+      if (!comp || !contaId) return;
+      await db.from('lancamentos').update({ status: 'Pago', banco: comp.banco || '', comprovante: comp.name, comprovante_url: comp.publicUrl }).eq('id', contaId);
+      comprovantesSemVinculo.splice(idx, 1);
+      localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+      await carregarDadosNuvem();
+    }
+
+    function descartarPendente(idx) { comprovantesSemVinculo.splice(idx, 1); localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo)); renderAll(); }
+
+    function abrirDocumentoUrl(url, titulo) {
+      if (!url) return;
+      if (url.toLowerCase().includes('.pdf')) { window.open(url, '_blank'); return; }
+      document.getElementById('modal-preview-titulo').textContent = titulo;
+      document.getElementById('modal-preview-body').innerHTML = `<img src="${url}" class="max-h-[75vh] object-contain" />`;
+      document.getElementById('modal-preview').classList.remove('hidden');
+    }
+
+    function exportarCSVGweb() {
+      if (!lancamentos.length) return alert('Sem dados.');
+      const header = ['Origem', 'Fornecedor_Colaborador', 'Empresa', 'Vencimento', 'Competencia', 'Valor', 'Classificacao', 'Status', 'Banco_Saida', 'Comprovante', 'Link_Comprovante'];
+      const rows = lancamentos.map(l => [l.origem, `"${l.fornecedor}"`, `"${l.empresa}"`, l.vencimento, l.competencia, l.valor.toFixed(2).replace('.', ','), `"${l.origem === 'Extras Forms' ? 'Variável • Extras' : (regras[l.fornecedor] || 'Variável • Compras')}"`, l.status, `"${l.banco}"`, `"${l.comprovante}"`, `"${l.comprovante_url || ''}"`].join(';'));
+      const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Fechamento_FINTEG_Gweb.csv'; a.click();
+    }
+
+    aplicarModoTela();
+    carregarDadosNuvem();
+  </script>
+</body>
+</html>
