@@ -29,7 +29,7 @@
           <h1 class="text-xl font-extrabold text-white">FINTEG</h1>
           <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">TEG RESTAURANTE</span>
           <span id="cloud-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">⏳ Conectando...</span>
-          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">🛡️ Valor Exato + Anti-DANFE</span>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">🛡️ Roteador Boleto + DANFE</span>
         </div>
         <p class="text-xs text-slate-400">Gestão Financeira • Anna & Guilherme</p>
       </div>
@@ -73,7 +73,6 @@
       </div>
     </div>
 
-    <!-- Filtros Rápidos para o João consultar o Dashboard por Unidade/Mês -->
     <div class="grid grid-cols-2 gap-2">
       <select id="joaoFilterEmpresa" onchange="syncFilters('joao')" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
         <option value="TODAS">Unidade: Todas</option>
@@ -85,7 +84,6 @@
       </select>
     </div>
 
-    <!-- Abas Exclusivas do João: Pagar Hoje vs Dashboard -->
     <div class="grid grid-cols-2 gap-2">
       <button id="jtab-pagar" onclick="switchTab('pagar')" class="tab-active py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
         💸 Pagar Hoje <span id="jbadge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px]">0</span>
@@ -146,8 +144,8 @@
 
     <div class="card p-5 border-emerald-500/30">
       <div class="mb-3">
-        <h2 class="text-base font-bold text-white">✍️ Novo Lançamento (Com ou Sem Boleto)</h2>
-        <p class="text-xs text-slate-400">Somente itens com status <strong>Agendado</strong> aparecem na tela do João. Itens <strong>Novo</strong> ficam retidos aqui até você liberar.</p>
+        <h2 class="text-base font-bold text-white">✍️ Novo Lançamento (Com Boleto e/ou Nota Fiscal)</h2>
+        <p class="text-xs text-slate-400">Somente itens com status <strong>Agendado</strong> aparecem na tela do João (com o Boleto). A <strong>Nota Fiscal (DANFE)</strong> fica armazenada exclusivamente aqui no Admin para conferência de recebimento.</p>
       </div>
       <form onsubmit="adicionarManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
@@ -204,23 +202,27 @@
             <option value="Pago">Pago</option>
           </select>
         </div>
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] text-slate-400 mb-1">Código de Barras ou PIX Copia e Cola</label>
-          <input type="text" id="man-codigo" placeholder="Cole o código do boleto ou chave PIX" class="input-dark" />
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Código de Barras ou PIX</label>
+          <input type="text" id="man-codigo" placeholder="Cole o código ou chave PIX" class="input-dark" />
         </div>
         <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Foto / PDF do Boleto (Opcional)</label>
+          <label class="block text-[11px] text-slate-400 mb-1">Boleto / Print (Opcional)</label>
           <input type="file" id="man-boleto-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
         </div>
-        <div class="flex items-end">
-          <button type="submit" id="btn-salvar-manual" class="btn-primary w-full py-2.5 px-4 rounded-xl text-xs">+ Salvar Lançamento</button>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Nota Fiscal / DANFE (Só Admin)</label>
+          <input type="file" id="man-nota-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+          <button type="submit" id="btn-salvar-manual" class="btn-primary py-2.5 px-6 rounded-xl text-xs">+ Salvar Lançamento</button>
         </div>
       </form>
     </div>
 
     <div class="card p-5">
-      <h2 class="text-base font-bold text-white mb-1">Importar Bases CSV & Boletos/Prints (Exige Valor Exato + Anti-DANFE)</h2>
-      <p class="text-xs text-slate-400 mb-4">Só vincula automaticamente quando o <strong>Valor Exato</strong> do boleto/print bate com a conta. Notas Fiscais (DANFE) são bloqueadas.</p>
+      <h2 class="text-base font-bold text-white mb-1">Importar Bases CSV & Roteamento Automático (Boletos + Notas Fiscais)</h2>
+      <p class="text-xs text-slate-400 mb-4">Suba todos os arquivos de uma vez: o sistema identifica o que é <strong>Boleto/Print</strong> (aloca em <em>Boleto Origem</em> pelo valor exato) e o que é <strong>Nota Fiscal / DANFE</strong> (aloca automaticamente na coluna <em>Nota Fiscal</em> do Admin, sem exibir para o João).</p>
       <div class="flex flex-wrap items-center gap-3">
         <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
           <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar itens já "Pago"
@@ -231,7 +233,7 @@
         <input type="file" id="csvNotion" accept=".csv" onchange="importarCSVNotion(event)" class="hidden" />
         <button onclick="document.getElementById('csvNotion').click()" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Notion</button>
         <input type="file" id="pastaBoletosNotion" multiple accept=".pdf,image/*" onchange="vincularPastaBoletosNotion(event)" class="hidden" />
-        <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📂 Subir Boletos & Prints (PDF/JPG)</button>
+        <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📂 Subir Boletos, Notas & Prints (PDF/JPG)</button>
         <input type="file" id="csvExtras" accept=".csv" onchange="importarCSVExtras(event)" class="hidden" />
         <button onclick="document.getElementById('csvExtras').click()" class="bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Extras</button>
         <button onclick="exportarCSVGweb()" class="btn-primary px-4 py-2.5 rounded-xl text-xs ml-auto">📤 Exportar Fechamento Gweb (CSV)</button>
@@ -259,6 +261,7 @@
             <th class="py-2 pr-3">Vencimento</th>
             <th class="py-2 pr-3">Valor</th>
             <th class="py-2 pr-3">Boleto (Origem)</th>
+            <th class="py-2 pr-3">Nota Fiscal</th>
             <th class="py-2 pr-3">Status</th>
             <th class="py-2 pr-3">Banco</th>
             <th class="py-2 pr-3">Comprovante Pago</th>
@@ -416,7 +419,8 @@
         lancamentos = (resLanc.data || []).map(row => ({
           ...row,
           status: String(row.status || 'Novo').trim(),
-          valor: Number(row.valor || 0)
+          valor: Number(row.valor || 0),
+          nota_url: row.nota_url || ''
         }));
         regras = {};
         (resRegras.data || []).forEach(r => { regras[r.fornecedor] = r.classificacao; });
@@ -454,7 +458,6 @@
         if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2';
       });
 
-      // Atualiza visual das abas exclusivas do João
       ['pagar', 'dashboard'].forEach(t => {
         const jbtn = document.getElementById('jtab-' + t);
         if (jbtn) jbtn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5';
@@ -587,23 +590,33 @@
       const classif = document.getElementById('man-classif').value;
       const setor = document.getElementById('man-setor').value;
       const boletoFile = document.getElementById('man-boleto-file').files[0];
+      const notaFile = document.getElementById('man-nota-file').files[0];
 
       if (!fornecedor || !valor) { btn.disabled = false; btn.textContent = '+ Salvar Lançamento'; return alert('Preencha o nome e um valor válido.'); }
 
       let boletoUrl = boletoFile ? await uploadArquivoStorage(boletoFile, 'boleto_') : '';
+      let notaUrl = notaFile ? await uploadArquivoStorage(notaFile, 'nota_') : '';
       if (origem === 'Notion') await db.from('regras_fornecedores').upsert({ fornecedor, classificacao: classif });
 
-      const { error } = await db.from('lancamentos').insert({
+      const payload = {
         id: 'M-' + Date.now(), origem, fornecedor, empresa, vencimento, competencia, valor, status, codigo,
-        setor: origem === 'Extras Forms' ? setor : '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: boletoUrl
-      });
+        setor: origem === 'Extras Forms' ? setor : '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: boletoUrl, nota_url: notaUrl
+      };
+
+      const { error } = await db.from('lancamentos').insert(payload);
       btn.disabled = false; btn.textContent = '+ Salvar Lançamento';
-      if (error) return alert('Erro: ' + error.message);
+      if (error) {
+        if (error.message.includes('nota_url')) {
+          return alert('⚠️ Rode o comando SQL no Supabase para criar a coluna nota_url primeiro:\n\nALTER TABLE lancamentos ADD COLUMN IF NOT EXISTS nota_url text DEFAULT \'\';');
+        }
+        return alert('Erro: ' + error.message);
+      }
 
       document.getElementById('man-fornecedor').value = '';
       document.getElementById('man-valor').value = '';
       document.getElementById('man-codigo').value = '';
       document.getElementById('man-boleto-file').value = '';
+      document.getElementById('man-nota-file').value = '';
       await carregarDadosNuvem();
     }
 
@@ -621,6 +634,26 @@
       await carregarDadosNuvem();
     }
 
+    async function anexarNotaLinha(id, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      setCloudStatus(true, '⏳ Subindo Nota Fiscal...');
+      const url = await uploadArquivoStorage(file, 'nota_');
+      if (url) {
+        const { error } = await db.from('lancamentos').update({ nota_url: url }).eq('id', id);
+        if (error && error.message.includes('nota_url')) {
+          alert('⚠️ Crie a coluna nota_url no Supabase SQL Editor:\n\nALTER TABLE lancamentos ADD COLUMN IF NOT EXISTS nota_url text DEFAULT \'\';');
+        }
+        await carregarDadosNuvem();
+      }
+    }
+
+    async function removerNotaLinha(id) {
+      if (!confirm('Remover a Nota Fiscal anexada desta linha?')) return;
+      await db.from('lancamentos').update({ nota_url: '' }).eq('id', id);
+      await carregarDadosNuvem();
+    }
+
     async function liberarTodosNovos() {
       const novos = getFiltered().filter(d => d.status.toLowerCase() === 'novo');
       if (!novos.length || !confirm(`Liberar TODOS os ${novos.length} lançamento(s) "Novo" para "Agendado" (Tela do João)?`)) return;
@@ -632,6 +665,7 @@
       return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
+    // ROTEADOR INTELIGENTE: SEPARA BOLETOS/PRINTS vs NOTAS FISCAIS (DANFE)
     async function vincularPastaBoletosNotion(e) {
       const files = Array.from(e.target.files).filter(f => /\.(pdf|png|jpg|jpeg|webp)$/i.test(f.name));
       if (!files.length) return alert('Nenhum PDF ou imagem encontrado.');
@@ -639,13 +673,12 @@
       const btn = document.getElementById('btn-pasta-boletos');
       btn.disabled = true;
       const semBoleto = lancamentos.filter(l => !l.boleto_url);
-      let vinculados = 0, notasIgnoradas = 0, naoEncontrados = [];
+      const semNota = lancamentos.filter(l => !l.nota_url);
+      let boletosVinculados = 0, notasVinculadas = 0, naoEncontrados = [];
 
       for (let idx = 0; idx < files.length; idx++) {
         const file = files[idx];
         const nomeLower = file.name.toLowerCase();
-        if (/\b(nf|nfe|danfe|nota)\b/.test(nomeLower)) { notasIgnoradas++; continue; }
-
         const isPdf = file.type === 'application/pdf' || nomeLower.endsWith('.pdf');
         let textoBruto = decodeURIComponent(file.name);
 
@@ -657,39 +690,71 @@
           textoBruto += ' ' + await lerTextoImagemOCR(file);
         }
 
-        if (ehNotaFiscalNoTexto(textoBruto)) { notasIgnoradas++; continue; }
-
+        const ehNota = /\b(nf|nfe|danfe|nota)\b/.test(nomeLower) || ehNotaFiscalNoTexto(textoBruto);
         const valoresDoc = extrairValoresAvancado(textoBruto);
         const textoBusca = normalizarTextoBusca(textoBruto);
 
-        let candidatosValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
-        if (candidatosValor.length === 0) {
-          candidatosValor = lancamentos.filter(l => l.status.toLowerCase() !== 'pago' && !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
-        }
+        if (ehNota) {
+          // ROTA A: NOTA FISCAL / DANFE -> Vai exclusivamente para a coluna Nota Fiscal (Admin)
+          let candValorNota = semNota.filter(l => !l._notaMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+          let matchNota = null;
 
-        let match = null;
-        if (candidatosValor.length === 1) {
-          match = candidatosValor[0];
-        } else if (candidatosValor.length > 1) {
-          match = candidatosValor.find(l => vencimentoBateComTexto(l.vencimento, textoBruto)) ||
-                  candidatosValor.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) ||
-                  null;
-        }
+          if (candValorNota.length === 1) {
+            matchNota = candValorNota[0];
+          } else if (candValorNota.length > 1) {
+            matchNota = candValorNota.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) || candValorNota[0];
+          } else {
+            // Se a Nota Fiscal for o valor total de uma compra parcelada em 2x/3x, busca pelo fornecedor
+            const candFornNota = semNota.filter(l => !l._notaMatched && fornecedorBateComTexto(l.fornecedor, textoBusca));
+            if (candFornNota.length > 0) matchNota = candFornNota[0];
+          }
 
-        if (match) {
-          match._boletoMatched = true;
-          const url = await uploadArquivoStorage(file, 'boleto_');
-          if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', match.id); vinculados++; }
+          if (matchNota) {
+            matchNota._notaMatched = true;
+            const url = await uploadArquivoStorage(file, 'nota_');
+            if (url) {
+              await db.from('lancamentos').update({ nota_url: url }).eq('id', matchNota.id);
+              notasVinculadas++;
+            }
+          } else {
+            naoEncontrados.push(`[NOTA FISCAL] ${file.name} (valores lidos: ${valoresDoc.map(v => formatBRL(v)).join(', ') || 'nenhum'})`);
+          }
         } else {
-          naoEncontrados.push(`${file.name} (valores lidos: ${valoresDoc.map(v => formatBRL(v)).join(', ') || 'nenhum'})`);
+          // ROTA B: BOLETO / PRINT PIX -> Exige valor exato e vai para Boleto (Origem)
+          let candidatosValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+          if (candidatosValor.length === 0) {
+            candidatosValor = lancamentos.filter(l => l.status.toLowerCase() !== 'pago' && !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+          }
+
+          let matchBoleto = null;
+          if (candidatosValor.length === 1) {
+            matchBoleto = candidatosValor[0];
+          } else if (candidatosValor.length > 1) {
+            matchBoleto = candidatosValor.find(l => vencimentoBateComTexto(l.vencimento, textoBruto)) ||
+                          candidatosValor.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) ||
+                          null;
+          }
+
+          if (matchBoleto) {
+            matchBoleto._boletoMatched = true;
+            const url = await uploadArquivoStorage(file, 'boleto_');
+            if (url) {
+              await db.from('lancamentos').update({ boleto_url: url }).eq('id', matchBoleto.id);
+              boletosVinculados++;
+            }
+          } else {
+            naoEncontrados.push(`[BOLETO/PRINT] ${file.name} (valores lidos: ${valoresDoc.map(v => formatBRL(v)).join(', ') || 'nenhum'})`);
+          }
         }
       }
 
       await carregarDadosNuvem();
-      btn.disabled = false; btn.textContent = '📂 Subir Boletos & Prints (PDF/JPG)';
+      btn.disabled = false; btn.textContent = '📂 Subir Boletos, Notas & Prints (PDF/JPG)';
       e.target.value = '';
-      let msg = `Concluído! ${vinculados} vinculado(s) pelo valor exato e ${notasIgnoradas} Nota(s) Fiscal(is) bloqueadas.`;
-      if (naoEncontrados.length > 0 && naoEncontrados.length <= 6) msg += `\n\nNão vinculados (sem valor correspondente na base):\n• ` + naoEncontrados.join('\n• ');
+      let msg = `Concluído!\n• ${boletosVinculados} Boleto(s)/Print(s) vinculados\n• ${notasVinculadas} Nota(s) Fiscal(is) armazenadas no Admin`;
+      if (naoEncontrados.length > 0 && naoEncontrados.length <= 7) {
+        msg += `\n\nNão vinculados automaticamente (use + Anexar na linha):\n• ` + naoEncontrados.join('\n• ');
+      }
       alert(msg);
     }
 
@@ -775,7 +840,7 @@
           novosRegistros.push({
             id: 'N-' + Date.now() + '-' + i, origem: 'Notion', fornecedor: nomeForn, empresa: cols[idxEmp] || 'TeG Matriz',
             vencimento: venc, competencia: comp || '12/2026', valor, status: statusNorm, codigo: cols[idxCod] || '',
-            setor: '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: matchUrl ? matchUrl[0] : ''
+            setor: '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: matchUrl ? matchUrl[0] : '', nota_url: ''
           });
         }
 
@@ -834,7 +899,7 @@
             id: 'E-' + Date.now() + '-' + i, origem: 'Extras Forms', fornecedor: nomeForn, empresa: 'TeG Matriz',
             vencimento: vencExibicao, competencia: '12/2026', valor, status, codigo: cols[idxPix] || '',
             setor: cols[idxSetor] || 'Outro', banco: jaPagoCaixa ? 'Caixa Interno' : '', comprovante: jaPagoCaixa ? 'Caixa Interno' : '',
-            comprovante_url: '', boleto_url: ''
+            comprovante_url: '', boleto_url: '', nota_url: ''
           });
         }
         if (novosRegistros.length > 0) await db.from('lancamentos').insert(novosRegistros);
@@ -951,7 +1016,7 @@
 
       const tbody = document.getElementById('tabela-geral');
       tbody.innerHTML = dados.length === 0
-        ? `<tr><td colspan="9" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado.</td></tr>`
+        ? `<tr><td colspan="10" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado.</td></tr>`
         : dados.map(item => {
             const st = String(item.status || '').trim().toLowerCase();
             return `
@@ -964,6 +1029,11 @@
                   ${item.boleto_url
                     ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Boleto')" class="bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-1 rounded text-[11px] font-semibold">👁️ Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
                     : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-sky-300 underline">+ Anexar<input type="file" accept=".pdf,image/*" onchange="anexarBoletoLinha('${item.id}', event)" class="hidden" /></label>`}
+                </td>
+                <td class="py-2.5 pr-3">
+                  ${item.nota_url
+                    ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.nota_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Nota Fiscal')" class="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-1 rounded text-[11px] font-semibold">🧾 Ver NF</button><button onclick="removerNotaLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                    : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-amber-300 underline">+ Nota<input type="file" accept=".pdf,image/*" onchange="anexarNotaLinha('${item.id}', event)" class="hidden" /></label>`}
                 </td>
                 <td class="py-2.5 pr-3">
                   <select onchange="alterarStatus('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
@@ -1104,7 +1174,7 @@
         return;
       }
 
-      body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">⏳ Carregando boleto PDF dentro do app...</div>`;
+      body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">⏳ Carregando documento PDF dentro do app...</div>`;
       try {
         const pdf = await pdfjsLib.getDocument(url).promise;
         body.innerHTML = '';
@@ -1130,8 +1200,8 @@
 
     function exportarCSVGweb() {
       if (!lancamentos.length) return alert('Sem dados.');
-      const header = ['Origem', 'Fornecedor_Colaborador', 'Empresa', 'Vencimento', 'Competencia', 'Valor', 'Classificacao', 'Status', 'Banco_Saida', 'Comprovante', 'Link_Comprovante'];
-      const rows = lancamentos.map(l => [l.origem, `"${l.fornecedor}"`, `"${l.empresa}"`, l.vencimento, l.competencia, l.valor.toFixed(2).replace('.', ','), `"${l.origem === 'Extras Forms' ? 'Variável • Extras' : (regras[l.fornecedor] || 'Variável • Compras')}"`, l.status, `"${l.banco}"`, `"${l.comprovante}"`, `"${l.comprovante_url || ''}"`].join(';'));
+      const header = ['Origem', 'Fornecedor_Colaborador', 'Empresa', 'Vencimento', 'Competencia', 'Valor', 'Classificacao', 'Status', 'Banco_Saida', 'Comprovante', 'Link_Comprovante', 'Link_Nota_Fiscal'];
+      const rows = lancamentos.map(l => [l.origem, `"${l.fornecedor}"`, `"${l.empresa}"`, l.vencimento, l.competencia, l.valor.toFixed(2).replace('.', ','), `"${l.origem === 'Extras Forms' ? 'Variável • Extras' : (regras[l.fornecedor] || 'Variável • Compras')}"`, l.status, `"${l.banco}"`, `"${l.comprovante}"`, `"${l.comprovante_url || ''}"`, `"${l.nota_url || ''}"`].join(';'));
       const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Fechamento_FINTEG_Gweb.csv'; a.click();
     }
