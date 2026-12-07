@@ -1,10 +1,14 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>FINTEG • Pagamentos TeG</title>
   <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FINTEG" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -245,31 +249,81 @@
       <div id="lista-regras" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-3"></div>
     </div>
 
-    <div class="card p-5 overflow-x-auto">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <!-- TABELA GERAL COM BARRA COMPLETA DE FILTROS -->
+    <div class="card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-white">Base Geral de Lançamentos</h2>
-          <p class="text-[11px] text-slate-400">Mude o status para <strong>Agendado</strong> apenas nas linhas que o João deve pagar.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-bold text-white">Base Geral de Lançamentos</h2>
+            <span id="badge-contador-tabela" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-emerald-300 border border-slate-700">0 itens • R$ 0,00</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Mude o status para <strong>Agendado</strong> apenas nas linhas que o João deve pagar.</p>
         </div>
         <button id="btn-liberar-novos" onclick="liberarTodosNovos()" class="hidden bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold">✅ Liberar Todos "Novo" p/ João (0)</button>
       </div>
-      <table class="w-full text-left text-xs">
-        <thead class="text-slate-400 border-b border-slate-800">
-          <tr>
-            <th class="py-2 pr-3">Origem</th>
-            <th class="py-2 pr-3">Fornecedor</th>
-            <th class="py-2 pr-3">Vencimento</th>
-            <th class="py-2 pr-3">Valor</th>
-            <th class="py-2 pr-3">Boleto (Origem)</th>
-            <th class="py-2 pr-3">Nota Fiscal</th>
-            <th class="py-2 pr-3">Status</th>
-            <th class="py-2 pr-3">Banco</th>
-            <th class="py-2 pr-3">Comprovante Pago</th>
-            <th class="py-2">Ação</th>
-          </tr>
-        </thead>
-        <tbody id="tabela-geral" class="divide-y divide-slate-800/70"></tbody>
-      </table>
+
+      <!-- BARRA DE FILTROS DA TABELA -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+        <div class="lg:col-span-2">
+          <input type="text" id="tbl-busca" oninput="renderAll()" placeholder="🔍 Buscar fornecedor, valor ou vencimento..." class="input-dark" />
+        </div>
+        <div>
+          <select id="tbl-status" onchange="renderAll()" class="input-dark">
+            <option value="TODOS">Status: Todos</option>
+            <option value="Novo">🟡 Novo (Retido)</option>
+            <option value="Agendado">🔵 Agendado (João)</option>
+            <option value="Pago">🟢 Pago</option>
+            <option value="AGENDADO_COM_COMP">⚠️ Agendado c/ Recibo</option>
+          </select>
+        </div>
+        <div>
+          <select id="tbl-origem" onchange="renderAll()" class="input-dark">
+            <option value="TODAS">Origem: Todas</option>
+            <option value="Notion">Notion (Fornecedores)</option>
+            <option value="Extras Forms">Extras Forms</option>
+          </select>
+        </div>
+        <div>
+          <select id="tbl-anexo" onchange="renderAll()" class="input-dark">
+            <option value="TODOS">Anexos: Todos</option>
+            <option value="SEM_BOLETO">Sem Boleto anexado</option>
+            <option value="COM_BOLETO">Com Boleto anexado</option>
+            <option value="SEM_NOTA">Sem Nota Fiscal</option>
+            <option value="COM_NOTA">Com Nota Fiscal</option>
+            <option value="SEM_COMP">Sem Comprovante</option>
+            <option value="COM_COMP">Com Comprovante</option>
+          </select>
+        </div>
+        <div class="flex gap-1.5">
+          <select id="tbl-ordem" onchange="renderAll()" class="input-dark">
+            <option value="RECENTE">Ordem: Mais Recentes</option>
+            <option value="VENC_ASC">Vencimento (Próximos)</option>
+            <option value="VALOR_DESC">Maior Valor</option>
+            <option value="FORN_ASC">Fornecedor (A-Z)</option>
+          </select>
+          <button onclick="limparFiltrosTabela()" title="Limpar filtros da tabela" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 rounded-lg text-xs font-bold shrink-0">✕</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2 pr-3">Origem</th>
+              <th class="py-2 pr-3">Fornecedor</th>
+              <th class="py-2 pr-3">Vencimento</th>
+              <th class="py-2 pr-3">Valor</th>
+              <th class="py-2 pr-3">Boleto (Origem)</th>
+              <th class="py-2 pr-3">Nota Fiscal</th>
+              <th class="py-2 pr-3">Status</th>
+              <th class="py-2 pr-3">Banco</th>
+              <th class="py-2 pr-3">Comprovante Pago</th>
+              <th class="py-2">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-geral" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
     </div>
   </main>
 
@@ -333,6 +387,38 @@
     let modoJoaoAtivo = new URLSearchParams(window.location.search).get('modo') === 'joao';
     let pagosHojeAberto = false;
     let abaAtual = 'pagar';
+
+    function limparFiltrosTabela() {
+      document.getElementById('tbl-busca').value = '';
+      document.getElementById('tbl-status').value = 'TODOS';
+      document.getElementById('tbl-origem').value = 'TODAS';
+      document.getElementById('tbl-anexo').value = 'TODOS';
+      document.getElementById('tbl-ordem').value = 'RECENTE';
+      renderAll();
+    }
+
+    function extrairTimestampVencimento(vencStr) {
+      const v = String(vencStr || '').toLowerCase().trim();
+      if (!v || v === '-') return 9999999999999;
+      if (v === 'hoje') return Date.now();
+
+      const mNum = v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+      if (mNum) {
+        const ano = mNum[3].length === 2 ? 2000 + parseInt(mNum[3], 10) : parseInt(mNum[3], 10);
+        return new Date(ano, parseInt(mNum[2], 10) - 1, parseInt(mNum[1], 10)).getTime();
+      }
+
+      const meses = {
+        janeiro: 0, fevereiro: 1, marco: 2, abril: 3, maio: 4, junho: 5,
+        julho: 6, agosto: 7, setembro: 8, outubro: 9, novembro: 10, dezembro: 11
+      };
+      const mExt = v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
+      if (mExt && meses[mExt[2]] !== undefined) {
+        const ano = mExt[3] ? parseInt(mExt[3], 10) : 2026;
+        return new Date(ano, meses[mExt[2]], parseInt(mExt[1], 10)).getTime();
+      }
+      return 9999999999999;
+    }
 
     function carregarOCRScript() {
       return new Promise((resolve) => {
@@ -665,7 +751,6 @@
       return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
-    // ROTEADOR INTELIGENTE: SEPARA BOLETOS/PRINTS vs NOTAS FISCAIS (DANFE)
     async function vincularPastaBoletosNotion(e) {
       const files = Array.from(e.target.files).filter(f => /\.(pdf|png|jpg|jpeg|webp)$/i.test(f.name));
       if (!files.length) return alert('Nenhum PDF ou imagem encontrado.');
@@ -695,7 +780,6 @@
         const textoBusca = normalizarTextoBusca(textoBruto);
 
         if (ehNota) {
-          // ROTA A: NOTA FISCAL / DANFE -> Vai exclusivamente para a coluna Nota Fiscal (Admin)
           let candValorNota = semNota.filter(l => !l._notaMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
           let matchNota = null;
 
@@ -704,7 +788,6 @@
           } else if (candValorNota.length > 1) {
             matchNota = candValorNota.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) || candValorNota[0];
           } else {
-            // Se a Nota Fiscal for o valor total de uma compra parcelada em 2x/3x, busca pelo fornecedor
             const candFornNota = semNota.filter(l => !l._notaMatched && fornecedorBateComTexto(l.fornecedor, textoBusca));
             if (candFornNota.length > 0) matchNota = candFornNota[0];
           }
@@ -720,7 +803,6 @@
             naoEncontrados.push(`[NOTA FISCAL] ${file.name} (valores lidos: ${valoresDoc.map(v => formatBRL(v)).join(', ') || 'nenhum'})`);
           }
         } else {
-          // ROTA B: BOLETO / PRINT PIX -> Exige valor exato e vai para Boleto (Origem)
           let candidatosValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
           if (candidatosValor.length === 0) {
             candidatosValor = lancamentos.filter(l => l.status.toLowerCase() !== 'pago' && !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
@@ -916,6 +998,48 @@
       return lancamentos.filter(item => (emp === 'TODAS' || item.empresa === emp) && (mes === 'TODOS' || item.competencia === mes));
     }
 
+    function getFilteredTabela(dadosBase) {
+      const busca = (document.getElementById('tbl-busca')?.value || '').toLowerCase().trim();
+      const fStatus = document.getElementById('tbl-status')?.value || 'TODOS';
+      const fOrigem = document.getElementById('tbl-origem')?.value || 'TODAS';
+      const fAnexo = document.getElementById('tbl-anexo')?.value || 'TODOS';
+      const fOrdem = document.getElementById('tbl-ordem')?.value || 'RECENTE';
+
+      let lista = dadosBase.filter(item => {
+        const st = String(item.status || '').trim();
+        if (fStatus === 'AGENDADO_COM_COMP') {
+          if (st.toLowerCase() !== 'agendado' || !item.comprovante_url) return false;
+        } else if (fStatus !== 'TODOS') {
+          if (st.toLowerCase() !== fStatus.toLowerCase()) return false;
+        }
+
+        if (fOrigem !== 'TODAS' && item.origem !== fOrigem) return false;
+
+        if (fAnexo === 'SEM_BOLETO' && item.boleto_url) return false;
+        if (fAnexo === 'COM_BOLETO' && !item.boleto_url) return false;
+        if (fAnexo === 'SEM_NOTA' && item.nota_url) return false;
+        if (fAnexo === 'COM_NOTA' && !item.nota_url) return false;
+        if (fAnexo === 'SEM_COMP' && item.comprovante_url) return false;
+        if (fAnexo === 'COM_COMP' && !item.comprovante_url) return false;
+
+        if (busca) {
+          const textoLinha = `${item.fornecedor} ${item.vencimento} ${formatBRL(item.valor)} ${item.valor.toFixed(2).replace('.', ',')} ${item.banco || ''}`.toLowerCase();
+          if (!textoLinha.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      if (fOrdem === 'VENC_ASC') {
+        lista = [...lista].sort((a, b) => extrairTimestampVencimento(a.vencimento) - extrairTimestampVencimento(b.vencimento));
+      } else if (fOrdem === 'VALOR_DESC') {
+        lista = [...lista].sort((a, b) => b.valor - a.valor);
+      } else if (fOrdem === 'FORN_ASC') {
+        lista = [...lista].sort((a, b) => a.fornecedor.localeCompare(b.fornecedor, 'pt-BR'));
+      }
+
+      return lista;
+    }
+
     function renderAll() {
       const selMes = document.getElementById('filterMes');
       const joaoSelMes = document.getElementById('joaoFilterMes');
@@ -1014,10 +1138,16 @@
           </select>
         </div>`).join('');
 
+      // APLICA OS FILTROS ESPECÍFICOS DA TABELA GERAL
+      const dadosTabela = getFilteredTabela(dados);
+      const somaTabela = dadosTabela.reduce((s, x) => s + x.valor, 0);
+      const badgeCont = document.getElementById('badge-contador-tabela');
+      if (badgeCont) badgeCont.textContent = `${dadosTabela.length} ${dadosTabela.length === 1 ? 'item' : 'itens'} • ${formatBRL(somaTabela)}`;
+
       const tbody = document.getElementById('tabela-geral');
-      tbody.innerHTML = dados.length === 0
-        ? `<tr><td colspan="10" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado.</td></tr>`
-        : dados.map(item => {
+      tbody.innerHTML = dadosTabela.length === 0
+        ? `<tr><td colspan="10" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado com os filtros selecionados.</td></tr>`
+        : dadosTabela.map(item => {
             const st = String(item.status || '').trim().toLowerCase();
             return `
               <tr>
@@ -1210,4 +1340,4 @@
     carregarDadosNuvem();
   </script>
 </body>
-</html>
+</html> 
