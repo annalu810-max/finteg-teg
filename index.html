@@ -995,4 +995,493 @@ function importarCSVNotion(e) {
 
     if (novosRegistros.length > 0) {
       const regrasArray = Object.entries(novasRegras).map(([fornecedor, classificacao]) => ({ fornecedor, classificacao }));
-      if (regras
+      if (regrasArray.length > 0) await db.from('regras_fornecedores').upsert(regrasArray);
+      await db.from('lancamentos').insert(novosRegistros);
+    }
+    await carregarDadosNuvem();
+    alert(`${novosRegistros.length} importados! (${duplicados} duplicados, ${ignorados} filtrados)`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+// IMPORTADOR DE EXTRAS BLINDADO (Nome + Data + Trava ID_Unico + Status Agendado p/ conferência de banco)
+function importarCSVExtras(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const apenasDezembro = document.getElementById('chkApenasDezembro').checked;
+  const reader = new FileReader();
+
+  reader.onload = async function(evt) {
+    const rows = parseFullCSV(evt.target.result);
+    if (rows.length < 2) return alert('Arquivo CSV vazio.');
+    const headers = rows[0].map(h => h.toLowerCase().trim());
+
+    const idxId = headers.findIndex(h => h === 'id_unico' || h === 'id');
+    const idxNome = headers.findIndex(h =>
+      h.includes('nome') || h.includes('fornecedor') ||
+      h.includes('colaborador') || h.includes('beneficiario') || h.includes('beneficiário')
+    );
+    const idxData = headers.findIndex(h =>
+      h.includes('vencimento') || h.includes('data') || h.includes('pagamento')
+    );
+    const idxVal = headers.findIndex(h => h === 'valor' || h.includes('valor'));
+    const idxPix = headers.findIndex(h => h.includes('chave pix') || h.includes('pix'));
+    const idxSetor = headers.findIndex(h => h.includes('setor') || h.includes('praca') || h.includes('praça'));
+    const idxStatus = headers.findIndex(h => h === 'status');
+
+    const novosRegistros = [];
+    let ignorados = 0, duplicados = 0;
+
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const idUnico = idxId >= 0 ? (cols[idxId] || '').trim() : '';
+      let nome = (idxNome >= 0 && cols[idxNome]) ? cols[idxNome].trim() : '';
+
+      if (!nome) {
+        for (let j = 0; j < cols.length; j++) {
+          if (j !== idxId && j !== idxData && j !== idxVal && cols[j] && cols[j].trim().length > 3) {
+            nome = cols[j].trim();
+            break;
+          }
+        }
+      }
+
+      const valor = parseBRL(cols[idxVal] || 0);
+      if (!valor && !nome) continue;
+
+      const statusCsv = idxStatus >= 0 ? (cols[idxStatus] || '').toLowerCase() : '';
+      if (statusCsv.includes('cancel') || statusCsv.includes('não pagar') || statusCsv.includes('nao pagar') || statusCsv.includes('errado')) {
+        ignorados++;
+        continue;
+      }
+
+      const dataBruta = (idxData >= 0 && cols[idxData]) ? cols[idxData].trim() : '';
+      const vencExibicao = formatarDataExibicaoBR(dataBruta) || 'Hoje';
+
+      if (apenasDezembro && !ehDezembro(vencExibicao)) {
+        ignorados++;
+        continue;
+      }
+
+      const nomeForn = nome || 'Freelancer';
+      if (jaExisteNaBase(nomeForn, valor, vencExibicao, idUnico)) {
+        duplicados++;
+        continue;
+      }
+
+      novosRegistros.push({
+        id: idUnico || ('E-' + Date.now() + '-' + i),
+        origem: 'Extras Forms',
+        fornecedor: nomeForn,
+        empresa: 'TeG Matriz',
+        vencimento: vencExibicao,
+        competencia: vencExibicao.includes('/') ? vencExibicao.split('/').slice(1).join('/') : '12/2026',
+        valor,
+        status: 'Agendado',
+        codigo: idxPix >= 0 ? (cols[idxPix] || '') : '',
+        setor: idxSetor >= 0 ? (cols[idxSetor] || 'Outro') : 'Outro',
+        banco: '',
+        comprovante: '',
+        comprovante_url: '',
+        boleto_url: '',
+        nota_url: ''
+      });
+    }
+
+    if (novosRegistros.length > 0) {
+      await db.from('lancamentos').insert(novosRegistros);
+    }
+    await carregarDadosNuvem();
+    alert(`${novosRegistros.length} Extras importados!\n• ${duplicados} duplicados ignorados\n• ${ignorados} filtrados/cancelados`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function getFiltered() {
+  const emp = document.getElementById('filterEmpresa').value;
+  const mes = document.getElementById('filterMes').value;
+  return lancamentos.filter(item => (emp === 'TODAS' || item.empresa === emp) && (mes === 'TODOS' || item.competencia === mes));
+}
+
+function getFilteredTabela(dadosBase) {
+  const busca = (document.getElementById('tbl-busca')?.value || '').toLowerCase().trim();
+  const fData = (document.getElementById('tbl-data')?.value || '').trim();
+  const fStatus = document.getElementById('tbl-status')?.value || 'TODOS';
+  const fOrigem = document.getElementById('tbl-origem')?.value || 'TODAS';
+  const fAnexo = document.getElementById('tbl-anexo')?.value || 'TODOS';
+  const fOrdem = document.getElementById('tbl-ordem')?.value || 'RECENTE';
+
+  let lista = dadosBase.filter(item => {
+    const st = String(item.status || '').trim();
+    if (fStatus === 'AGENDADO_COM_COMP') { if (st.toLowerCase() !== 'agendado' || !item.comprovante_url) return false; }
+    else if (fStatus !== 'TODOS') { if (st.toLowerCase() !== fStatus.toLowerCase()) return false; }
+
+    if (fOrigem !== 'TODAS' && item.origem !== fOrigem) return false;
+    if (fData && normalizarDataParaISO(item.vencimento) !== fData) return false;
+
+    if (fAnexo === 'SEM_BOLETO' && item.boleto_url) return false;
+    if (fAnexo === 'COM_BOLETO' && !item.boleto_url) return false;
+    if (fAnexo === 'SEM_NOTA' && item.nota_url) return false;
+    if (fAnexo === 'COM_NOTA' && !item.nota_url) return false;
+    if (fAnexo === 'SEM_COMP' && item.comprovante_url) return false;
+    if (fAnexo === 'COM_COMP' && !item.comprovante_url) return false;
+
+    if (busca) {
+      const textoLinha = `${item.fornecedor} ${item.vencimento} ${item.setor || ''} ${formatBRL(item.valor)} ${item.valor.toFixed(2).replace('.', ',')} ${item.banco || ''}`.toLowerCase();
+      if (!textoLinha.includes(busca)) return false;
+    }
+    return true;
+  });
+
+  if (fOrdem === 'VENC_ASC') lista = [...lista].sort((a, b) => extrairTimestampVencimento(a.vencimento) - extrairTimestampVencimento(b.vencimento));
+  else if (fOrdem === 'VALOR_DESC') lista = [...lista].sort((a, b) => b.valor - a.valor);
+  else if (fOrdem === 'FORN_ASC') lista = [...lista].sort((a, b) => a.fornecedor.localeCompare(b.fornecedor, 'pt-BR'));
+  return lista;
+}
+
+function renderAll() {
+  const selMes = document.getElementById('filterMes');
+  const finSelMes = document.getElementById('finFilterMes');
+  const currentMes = selMes.value;
+  const meses = [...new Set(lancamentos.map(l => l.competencia).filter(Boolean))];
+
+  selMes.innerHTML = '<option value="TODOS">Competência: Todas</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+  finSelMes.innerHTML = '<option value="TODOS">Mês: Todos</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+
+  const dados = getFiltered();
+  const agendados = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+  const pagos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'pago');
+  const novos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'novo');
+
+  document.getElementById('badge-pagar').textContent = agendados.length;
+  document.getElementById('fbadge-pagar').textContent = agendados.length;
+  document.getElementById('badge-novos').textContent = novos.length;
+
+  const btnLiberar = document.getElementById('btn-liberar-novos');
+  if (novos.length > 0) { btnLiberar.classList.remove('hidden'); btnLiberar.textContent = `✅ Liberar Todos "Novo" p/ Financeiro (${novos.length})`; }
+  else btnLiberar.classList.add('hidden');
+
+  const totalAgendado = agendados.reduce((s, x) => s + x.valor, 0);
+  const totalPago = pagos.reduce((s, x) => s + x.valor, 0);
+  document.getElementById('kpi-total-hoje').textContent = formatBRL(totalAgendado);
+  document.getElementById('kpi-quitado-hoje').textContent = `Já pago: ${formatBRL(totalPago)}`;
+  document.getElementById('fin-qtd-contas').textContent = `${agendados.length} ${agendados.length === 1 ? 'conta' : 'contas'}`;
+
+  const listaPagar = document.getElementById('lista-pagar-hoje');
+  listaPagar.innerHTML = agendados.length === 0
+    ? `<div class="card p-8 text-center space-y-2 border-slate-800"><p class="text-2xl">✅</p><p class="text-base font-bold text-white">Tudo pago por hoje!</p><p class="text-xs text-slate-400">Nenhuma conta com status Agendado pendente.</p></div>`
+    : agendados.map(item => {
+        const foiCopiado = codigosCopiados.has(item.id);
+        const tagRH = item.origem === 'Folha / RH' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">💼 ${item.setor || 'Folha / RH'}</span>` : '';
+        return `
+          <div class="card p-4 space-y-3 border-slate-800">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h3 class="font-extrabold text-base text-white">${item.fornecedor}</h3>
+                  ${tagRH}
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">Vencimento: ${item.vencimento} • ${item.empresa}</p>
+              </div>
+              <span class="font-black text-lg text-emerald-400 whitespace-nowrap">${formatBRL(item.valor)}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              ${item.boleto_url
+                ? `<button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="inline-flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-xl text-xs font-bold">👁️ Ver Boleto / Guia</button>`
+                : `<span class="inline-flex items-center gap-1.5 bg-purple-500/15 text-purple-300 border border-purple-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold">⚡ PIX Direto (Sem Boleto)</span>`}
+              ${foiCopiado ? `<span class="text-[11px] font-bold text-emerald-400">✓ Código copiado</span>` : ''}
+            </div>
+            ${item.codigo
+              ? `<button onclick="copiarCodigoFin('${item.id}', '${item.codigo.replace(/'/g, "\\'")}')" class="w-full py-3 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${foiCopiado ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">${foiCopiado ? '✓ Copiado! Colar no Banco' : '📋 Copiar Código de Barras / PIX'}</button>`
+              : `<div class="text-center py-2 rounded-xl bg-slate-900 text-slate-500 text-xs">Sem código cadastrado — confira o documento acima</div>`}
+          </div>`;
+      }).join('');
+
+  const boxPagos = document.getElementById('box-pagos-hoje');
+  const listaPagos = document.getElementById('lista-pagos-hoje');
+  if (pagos.length > 0) {
+    boxPagos.classList.remove('hidden');
+    document.getElementById('titulo-pagos-hoje').textContent = `Pagos (${pagos.length} • ${formatBRL(totalPago)})`;
+    listaPagos.innerHTML = pagos.map(p => `
+      <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-200 truncate">${p.fornecedor}</p>
+          <p class="text-[11px] text-slate-400">${formatBRL(p.valor)} ${p.banco ? '• ' + p.banco : ''}</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${p.boleto_url ? `<button onclick="abrirDocumentoUrl('${p.boleto_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Boleto</button>` : ''}
+          ${p.comprovante_url ? `<button onclick="abrirDocumentoUrl('${p.comprovante_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Recibo</button>` : ''}
+        </div>
+      </div>`).join('');
+  } else boxPagos.classList.add('hidden');
+
+  const boxPend = document.getElementById('box-pendentes-vinculo');
+  const listaPend = document.getElementById('lista-pendentes-vinculo');
+  if (comprovantesSemVinculo.length > 0) {
+    boxPend.classList.remove('hidden');
+    listaPend.innerHTML = comprovantesSemVinculo.map((c, idx) => `
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs"><span class="font-bold text-white">${c.name}</span><span class="text-slate-400 ml-2">Banco: ${c.banco || '-'} • Valor lido: ${c.valorLido ? formatBRL(c.valorLido) : '-'}</span></div>
+        <div class="flex items-center gap-2">
+          <select id="sel-vinc-${idx}" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-white">${agendados.map(a => `<option value="${a.id}">${a.fornecedor} (${formatBRL(a.valor)})</option>`).join('')}</select>
+          <button onclick="vincularManualAdmin(${idx})" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Vincular</button>
+          <button onclick="descartarPendente(${idx})" class="text-slate-400 hover:text-rose-400 text-xs px-2">✕</button>
+        </div>
+      </div>`).join('');
+  } else boxPend.classList.add('hidden');
+
+  const listaRegras = document.getElementById('lista-regras');
+  const fornecedoresUnicos = Object.keys(regras);
+  listaRegras.innerHTML = fornecedoresUnicos.length === 0 ? `<p class="text-xs text-slate-500 col-span-3">Sem regras ainda.</p>` : fornecedoresUnicos.map(f => `
+    <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-slate-200 truncate">${f}</span>
+      <select onchange="alterarRegra('${f.replace(/'/g, "\\'")}', this.value)" class="bg-slate-800 text-xs rounded px-2 py-1 text-emerald-300 border border-slate-700">
+        <option value="Custo Fixo" ${regras[f] === 'Custo Fixo' ? 'selected' : ''}>Custo Fixo</option>
+        <option value="Folha / RH" ${regras[f] === 'Folha / RH' ? 'selected' : ''}>Folha / RH</option>
+        <option value="Variável • Compras" ${regras[f] === 'Variável • Compras' ? 'selected' : ''}>Variável • Compras</option>
+      </select>
+    </div>`).join('');
+
+  const dadosTabela = getFilteredTabela(dados);
+  const somaTabela = dadosTabela.reduce((s, x) => s + x.valor, 0);
+  const badgeCont = document.getElementById('badge-contador-tabela');
+  if (badgeCont) badgeCont.textContent = `${dadosTabela.length} ${dadosTabela.length === 1 ? 'item' : 'itens'} • ${formatBRL(somaTabela)}`;
+
+  const tbody = document.getElementById('tabela-geral');
+  tbody.innerHTML = dadosTabela.length === 0
+    ? `<tr><td colspan="10" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado com os filtros selecionados.</td></tr>`
+    : dadosTabela.map(item => {
+        const st = String(item.status || '').trim().toLowerCase();
+        const isRH = item.origem === 'Folha / RH';
+        return `
+          <tr>
+            <td class="py-2.5 pr-3">
+              <span class="${isRH ? 'text-amber-300 font-bold' : 'text-slate-400'}">${isRH ? '💼 Folha / RH' : item.origem}</span>
+              ${isRH && item.setor && item.setor !== '-' ? `<div class="text-[10px] text-amber-400/80">${item.setor}</div>` : ''}
+            </td>
+            <td class="py-2.5 pr-3 font-semibold text-white">${item.fornecedor}</td>
+            <td class="py-2.5 pr-3 text-slate-300">${item.vencimento}</td>
+            <td class="py-2.5 pr-3 font-bold text-slate-200">${formatBRL(item.valor)}</td>
+            <td class="py-2.5 pr-3">
+              ${item.boleto_url
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-1 rounded text-[11px] font-semibold">👁️ Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-sky-300 underline">+ Anexar<input type="file" accept=".pdf,image/*" onchange="anexarBoletoLinha('${item.id}', event)" class="hidden" /></label>`}
+            </td>
+            <td class="py-2.5 pr-3">
+              ${item.nota_url
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.nota_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Nota Fiscal')" class="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-1 rounded text-[11px] font-semibold">🧾 Ver NF</button><button onclick="removerNotaLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-amber-300 underline">+ Nota<input type="file" accept=".pdf,image/*" onchange="anexarNotaLinha('${item.id}', event)" class="hidden" /></label>`}
+            </td>
+            <td class="py-2.5 pr-3">
+              <select onchange="alterarStatus('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
+                <option value="Novo" ${st === 'novo' ? 'selected' : ''}>Novo</option>
+                <option value="Agendado" ${st === 'agendado' ? 'selected' : ''}>Agendado</option>
+                <option value="Pago" ${st === 'pago' ? 'selected' : ''}>Pago</option>
+              </select>
+            </td>
+            <td class="py-2.5 pr-3">
+              <select onchange="alterarBancoLinha('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+                <option value="" ${!item.banco ? 'selected' : ''}>-</option>
+                <option value="PAGBANK" ${item.banco === 'PAGBANK' ? 'selected' : ''}>PAGBANK</option>
+                <option value="SICREDI" ${item.banco === 'SICREDI' ? 'selected' : ''}>SICREDI</option>
+                <option value="BRADESCO" ${item.banco === 'BRADESCO' ? 'selected' : ''}>BRADESCO</option>
+                <option value="MERCADO PAGO" ${item.banco === 'MERCADO PAGO' ? 'selected' : ''}>MERCADO PAGO</option>
+                <option value="PICPAY" ${item.banco === 'PICPAY' ? 'selected' : ''}>PICPAY</option>
+              </select>
+            </td>
+            <td class="py-2.5 pr-3">${item.comprovante_url ? `<button onclick="abrirDocumentoUrl('${item.comprovante_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded text-[11px] font-semibold">📎 Abrir</button>` : `<span class="text-slate-500">-</span>`}</td>
+            <td class="py-2.5"><button onclick="excluirItem('${item.id}')" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
+          </tr>`;
+      }).join('');
+
+  const totalGeral = dados.reduce((s, x) => s + x.valor, 0);
+  const valRH = dados.filter(x => x.origem === 'Folha / RH' || regras[x.fornecedor] === 'Folha / RH').reduce((s, x) => s + x.valor, 0);
+  const valFixo = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] === 'Custo Fixo').reduce((s, x) => s + x.valor, 0);
+  const valCompras = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] !== 'Custo Fixo' && regras[x.fornecedor] !== 'Folha / RH').reduce((s, x) => s + x.valor, 0);
+  const valExtras = dados.filter(x => x.origem === 'Extras Forms').reduce((s, x) => s + x.valor, 0);
+
+  document.getElementById('dash-total').textContent = formatBRL(totalGeral);
+  document.getElementById('dash-fixo').textContent = formatBRL(valFixo);
+  document.getElementById('dash-fixo-pct').textContent = `${totalGeral ? ((valFixo / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-rh').textContent = formatBRL(valRH);
+  document.getElementById('dash-rh-pct').textContent = `${totalGeral ? ((valRH / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-var-compras').textContent = formatBRL(valCompras);
+  document.getElementById('dash-var-compras-pct').textContent = `${totalGeral ? ((valCompras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-var-extras').textContent = formatBRL(valExtras);
+  document.getElementById('dash-var-extras-pct').textContent = `${totalGeral ? ((valExtras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+
+  const setores = {};
+  dados.filter(x => x.origem === 'Extras Forms').forEach(x => { setores[x.setor] = (setores[x.setor] || 0) + x.valor; });
+  document.getElementById('dash-setores').innerHTML = Object.keys(setores).length === 0 ? '<p class="text-slate-500">Sem extras.</p>' : Object.entries(setores).map(([s, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${s}</span><span class="font-bold text-purple-300">${formatBRL(v)}</span></div>`).join('');
+
+  const bancos = {};
+  pagos.forEach(x => { const b = x.banco || 'Sem Banco'; bancos[b] = (bancos[b] || 0) + x.valor; });
+  document.getElementById('dash-bancos').innerHTML = Object.keys(bancos).length === 0 ? '<p class="text-slate-500">Sem pagamentos.</p>' : Object.entries(bancos).map(([b, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${b}</span><span class="font-bold text-emerald-400">${formatBRL(v)}</span></div>`).join('');
+
+  if (abaAtual === 'calendario') renderCalendario();
+}
+
+function copiarCodigoFin(id, cod) { navigator.clipboard.writeText(cod); codigosCopiados.add(id); renderAll(); }
+async function alterarRegra(forn, val) { await db.from('regras_fornecedores').upsert({ fornecedor: forn, classificacao: val }); await carregarDadosNuvem(); }
+
+function detectarBancoNoTexto(texto) {
+  const t = texto.toLowerCase();
+  if (t.includes('pagbank') || t.includes('pagseguro')) return 'PAGBANK';
+  if (t.includes('sicredi')) return 'SICREDI';
+  if (t.includes('bradesco')) return 'BRADESCO';
+  if (t.includes('mercado pago') || t.includes('mercadopago')) return 'MERCADO PAGO';
+  if (t.includes('picpay')) return 'PICPAY';
+  return '';
+}
+
+async function lerTextoPDF(file) {
+  try {
+    if (!window.pdfjsLib) return '';
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let fullText = '';
+    for (let p = 1; p <= Math.min(pdf.numPages, 2); p++) {
+      const content = await (await pdf.getPage(p)).getTextContent();
+      fullText += ' ' + content.items.map(i => i.str).join(' ');
+    }
+    return fullText;
+  } catch (err) { return ''; }
+}
+
+async function processarComprovantesAutomatico(e) {
+  const files = Array.from(e.target.files); if (!files.length) return;
+  const btn = document.getElementById('btn-upload-fin');
+  btn.disabled = true;
+  const agendados = getFiltered().filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+  let baixadosAuto = 0, enviadosRevisao = 0;
+
+  for (let idx = 0; idx < files.length; idx++) {
+    const file = files[idx];
+    btn.textContent = `⏳ Lendo ${idx + 1}/${files.length}...`;
+    const publicUrl = await uploadArquivoStorage(file, 'comp_');
+    let textoInterno = file.name;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    textoInterno += ' ' + (isPdf ? await lerTextoPDF(file) : await lerTextoImagemOCR(file));
+
+    const valoresEncontrados = extrairValoresAvancado(textoInterno);
+    const bancoDetectado = detectarBancoNoTexto(textoInterno);
+    const textoBusca = normalizarTextoBusca(textoInterno);
+
+    const candValor = agendados.filter(a => !a._matched && valoresEncontrados.some(v => Math.abs(v - a.valor) <= 0.05));
+    let match = candValor.length === 1 ? candValor[0] : (candValor.find(a => fornecedorBateComTexto(a.fornecedor, textoBusca)) || null);
+
+    if (match) {
+      match._matched = true;
+      await db.from('lancamentos').update({ status: 'Pago', banco: bancoDetectado || match.banco || '', comprovante: file.name, comprovante_url: publicUrl }).eq('id', match.id);
+      baixadosAuto++;
+    } else {
+      comprovantesSemVinculo.push({ name: file.name, publicUrl, banco: bancoDetectado, valorLido: valoresEncontrados[0] || 0 });
+      enviadosRevisao++;
+    }
+  }
+
+  localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+  await carregarDadosNuvem();
+  btn.disabled = false; btn.textContent = '📤 Enviar Comprovantes Pagos';
+  e.target.value = '';
+  mostrarToastFin(baixadosAuto > 0 ? `✅ ${baixadosAuto} baixado(s) automaticamente!` : `📥 ${enviadosRevisao} enviado(s) para conferência.`);
+}
+
+async function vincularManualAdmin(idx) {
+  const comp = comprovantesSemVinculo[idx];
+  const contaId = document.getElementById('sel-vinc-' + idx)?.value;
+  if (!comp || !contaId) return;
+  await db.from('lancamentos').update({ status: 'Pago', banco: comp.banco || '', comprovante: comp.name, comprovante_url: comp.publicUrl }).eq('id', contaId);
+  comprovantesSemVinculo.splice(idx, 1);
+  localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+  await carregarDadosNuvem();
+}
+
+function descartarPendente(idx) { comprovantesSemVinculo.splice(idx, 1); localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo)); renderAll(); }
+
+function fecharModalDocumento() {
+  document.getElementById('modal-preview').classList.add('hidden');
+  document.getElementById('modal-preview-body').innerHTML = '';
+}
+
+async function abrirDocumentoUrl(url, titulo) {
+  if (!url) return;
+  const modal = document.getElementById('modal-preview');
+  const body = document.getElementById('modal-preview-body');
+  document.getElementById('modal-preview-titulo').textContent = titulo;
+  modal.classList.remove('hidden');
+
+  const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+  if (!isPdf) {
+    body.innerHTML = `<img src="${url}" class="max-h-[75vh] w-auto object-contain rounded-lg" />`;
+    return;
+  }
+
+  body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">⏳ Carregando documento PDF dentro do app...</div>`;
+  try {
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    body.innerHTML = '';
+    const totalPaginas = Math.min(pdf.numPages, 3);
+    for (let p = 1; p <= totalPaginas; p++) {
+      const page = await pdf.getPage(p);
+      const viewport = page.getViewport({ scale: 1.8 });
+      const canvas = document.createElement('canvas');
+      canvas.className = 'w-full h-auto rounded-lg shadow-lg bg-white';
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      body.appendChild(canvas);
+    }
+  } catch (err) {
+    body.innerHTML = `
+      <div class="p-6 text-center space-y-3">
+        <p class="text-xs text-slate-300">Não foi possível renderizar a prévia direta neste navegador.</p>
+        <a href="${url}" target="_blank" class="inline-block btn-primary px-4 py-2 rounded-xl text-xs">Abrir PDF Externo</a>
+      </div>`;
+  }
+}
+
+// EXPORTAÇÃO AJUSTADA PARA O GESTOR WEB (GW)
+function exportarCSVGestorWeb() {
+  if (!lancamentos.length) return alert('Sem dados.');
+  const header = [
+    'ID_Unico', 'Fornecedor_Colaborador', 'Empresa', 'Vencimento',
+    'Data_Pagamento', 'Valor', 'Classificacao_Custo', 'Status',
+    'Banco_Saida', 'Link_Boleto', 'Link_Comprovante', 'Link_Nota_Fiscal'
+  ];
+  const rows = lancamentos.map(l => {
+    const empresaLimpa = String(l.empresa || '').replace(/^TeG\s+/i, '').trim() || 'Matriz';
+    const dataPgto = (l.status && l.status.toLowerCase() === 'pago') ? (l.data_pagamento || l.vencimento || '') : '';
+    const classifExport = l.origem === 'Extras Forms'
+      ? `Variável • Extras (${l.setor})`
+      : l.origem === 'Folha / RH'
+      ? `Folha / RH (${l.setor})`
+      : (regras[l.fornecedor] || 'Variável • Compras');
+    return [
+      l.id || '',
+      `"${l.fornecedor}"`,
+      `"${empresaLimpa}"`,
+      l.vencimento || '',
+      dataPgto,
+      l.valor.toFixed(2).replace('.', ','),
+      `"${classifExport}"`,
+      l.status,
+      `"${l.banco || ''}"`,
+      `"${l.boleto_url || ''}"`,
+      `"${l.comprovante_url || ''}"`,
+      `"${l.nota_url || ''}"`
+    ].join(';');
+  });
+  const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Fechamento_FINTEG_GW.csv';
+  a.click();
+}
+
+aplicarModoTela();
+carregarDadosNuvem();
+</script>
+</body>
+</html>
