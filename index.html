@@ -1,126 +1,236 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>FINTEG • Gestão Financeira TeG</title>
-<meta name="theme-color" content="#0b1120" />
+<title>FINTEG • Centro de Comando Financeiro | TeG Restaurante</title>
+<meta name="theme-color" content="#090E1A" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="FINTEG" />
 <link rel="apple-touch-icon" sizes="180x180" href="/icon.png" />
+
+<!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
+<!-- Google Fonts: Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<!-- Supabase & PDF.js -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'sans-serif'] },
+        colors: {
+          slate: {
+            850: '#151F32',
+            900: '#0F172A',
+            950: '#090E1A',
+          }
+        }
+      }
+    }
+  };
+</script>
+
 <style>
-  body { background-color: #0b1120; color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; }
-  .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 16px; }
-  .btn-primary { background-color: #10b981; color: #052e16; font-weight: 800; transition: all 0.15s; }
-  .btn-primary:hover { background-color: #34d399; }
-  .tab-active { background-color: #10b981; color: #052e16; font-weight: 700; }
-  .tab-inactive { background-color: #1e293b; color: #94a3b8; }
-  .input-dark { background-color: #0f172a; border: 1px solid #334155; color: #f1f5f9; border-radius: 10px; padding: 9px 11px; font-size: 12px; width: 100%; }
-  .cal-day { min-height: 82px; border: 1px solid #1e293b; border-radius: 12px; padding: 6px; background: #0f172a; transition: all 0.15s; cursor: pointer; }
-  .cal-day:hover { border-color: #10b981; background: #132238; }
-  .cal-day-active { border-color: #10b981 !important; background: #0f2922 !important; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #090E1A;
+    color: #F8FAFC;
+  }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .card {
+    background-color: #0F172A;
+    border: 1px solid #1E293B;
+    border-radius: 16px;
+  }
+  .btn-primary {
+    background-color: #10B981;
+    color: #052E16;
+    font-weight: 800;
+    transition: all 0.15s;
+  }
+  .btn-primary:hover { background-color: #34D399; }
+  .tab-active {
+    background-color: #10B981;
+    color: #052E16;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+  }
+  .tab-inactive {
+    background-color: transparent;
+    color: #94A3B8;
+  }
+  .tab-inactive:hover { color: #FFFFFF; }
+  .input-dark {
+    background-color: #090E1A;
+    border: 1px solid #334155;
+    color: #F1F5F9;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    width: 100%;
+  }
+  .input-dark:focus { outline: none; border-color: #10B981; }
+  .cal-day {
+    min-height: 82px;
+    border: 1px solid #1E293B;
+    border-radius: 12px;
+    padding: 6px;
+    background: #090E1A;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .cal-day:hover { border-color: #10B981; background: #132238; }
+  .cal-day-active { border-color: #10B981 !important; background: #0F2922 !important; }
   .cal-day-empty { min-height: 82px; border-radius: 12px; background: transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #090E1A; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
 </style>
 </head>
-<body class="min-h-screen pb-28">
+<body class="min-h-screen flex flex-col pb-28 bg-[#090E1A] text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-950">
 
-<!-- HEADER ADMIN (OCULTO NO MODO FINANCEIRO) -->
-<header id="admin-header" class="max-w-7xl mx-auto mt-4 mb-6 mx-4 lg:mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 card p-4">
-  <div class="flex items-center gap-3">
-    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-xl">F</div>
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-xl font-extrabold text-white">FINTEG ADM</h1>
-        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">TEG RESTAURANTE</span>
-        <span id="cloud-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">⏳ Conectando...</span>
-        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">🛡️ Roteador Boleto + DANFE</span>
+<!-- HEADER ADMIN (ESTILO SHIM.HTML COM BLUR + LUCIDE) -->
+<header id="admin-header" class="sticky top-0 z-30 bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      
+      <!-- Brand + Badges -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-slate-950 shrink-0">
+            <i data-lucide="layers" class="w-5 h-5 stroke-[2.5]"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-xl tracking-tight text-white">FIN<span class="text-emerald-400">TEG</span> <span class="text-xs font-bold text-slate-400">ADM</span></span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">TeG Restaurante</span>
+              <span id="cloud-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Conectando...</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hidden sm:inline-flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3 h-3"></i> Roteador Boleto + DANFE
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Centro de Comando Financeiro • Auditoria & Conciliação</p>
+          </div>
+        </div>
       </div>
-      <p class="text-xs text-slate-400">FINTEG Operacional • Auditoria & Conciliação</p>
-    </div>
-  </div>
 
-  <div class="flex flex-wrap items-center gap-2">
-    <button onclick="abrirModoFinanceiro()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-2 rounded-lg">📱 Simular FINTEG Financeiro</button>
-    <select id="filterEmpresa" onchange="syncFilters('admin')" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
-      <option value="TODAS">Unidade: Todas</option>
-      <option value="TeG Matriz">TeG Matriz</option>
-      <option value="TeG Eventos">TeG Eventos</option>
-    </select>
-    <select id="filterMes" onchange="syncFilters('admin')" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200">
-      <option value="TODOS">Competência: Todas</option>
-    </select>
-    <button onclick="carregarDadosNuvem()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Sincronizar</button>
-    <button onclick="resetBase()" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-lg">🔒 Zerar Base</button>
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="abrirModoFinanceiro()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Simular Financeiro
+        </button>
+        <select id="filterEmpresa" onchange="syncFilters('admin')" class="bg-[#090E1A] border border-slate-700 hover:border-slate-500 text-xs font-semibold rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="TODAS">Unidade: Todas</option>
+          <option value="TeG Matriz">TeG Matriz</option>
+          <option value="TeG Eventos">TeG Eventos</option>
+        </select>
+        <select id="filterMes" onchange="syncFilters('admin')" class="bg-[#090E1A] border border-slate-700 hover:border-slate-500 text-xs font-semibold rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="TODOS">Competência: Todas</option>
+        </select>
+        <button onclick="carregarDadosNuvem()" class="bg-[#090E1A] hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i> Sincronizar
+        </button>
+        <button onclick="resetBase()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Zerar Base
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Pills (4 abas ADM) -->
+    <nav id="admin-nav" class="mt-3 flex bg-[#090E1A] p-1 rounded-xl border border-slate-800 overflow-x-auto gap-1">
+      <button id="tab-pagar" onclick="switchTab('pagar')" class="tab-active flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all whitespace-nowrap">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span>Visão Financeiro</span>
+        <span id="badge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums">0</span>
+      </button>
+      <button id="tab-operacao" onclick="switchTab('operacao')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        <span>Operação & Conciliação</span>
+        <span id="badge-novos" class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums">0</span>
+      </button>
+      <button id="tab-calendario" onclick="switchTab('calendario')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        <span>Calendário (ADM)</span>
+      </button>
+      <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="pie-chart" class="w-4 h-4"></i>
+        <span>Dashboard Executivo</span>
+      </button>
+    </nav>
   </div>
 </header>
 
-<!-- NAVEGAÇÃO ADMIN (4 ABAS — CALENDÁRIO EXCLUSIVO DO ADM) -->
-<nav id="admin-nav" class="max-w-7xl mx-auto mb-6 px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-  <button id="tab-pagar" onclick="switchTab('pagar')" class="tab-active py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📱 Visão Financeiro <span id="badge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-xs">0</span></button>
-  <button id="tab-operacao" onclick="switchTab('operacao')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">⚙️ Operação & Conciliação <span id="badge-novos" class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-xs">0</span></button>
-  <button id="tab-calendario" onclick="switchTab('calendario')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📅 Calendário (ADM)</button>
-  <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2">📊 Dashboard Executivo</button>
-</nav>
-
 <!-- HEADER + NAVEGAÇÃO EXCLUSIVA FINTEG FINANCEIRO -->
-<div id="financeiro-header-wrap" class="hidden max-w-xl mx-auto px-4 pt-4 space-y-3">
+<div id="financeiro-header-wrap" class="hidden max-w-xl mx-auto w-full px-4 pt-4 space-y-3">
   <div class="flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-black text-lg">F</div>
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20">
+        <i data-lucide="layers" class="w-4 h-4 stroke-[2.5]"></i>
+      </div>
       <div>
-        <h1 class="text-base font-extrabold text-white leading-tight">FINTEG Financeiro</h1>
+        <h1 class="text-base font-extrabold text-white leading-tight">FIN<span class="text-emerald-400">TEG</span> Financeiro</h1>
         <p class="text-[11px] text-slate-400">Pagamentos & Resumo Executivo</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="carregarDadosNuvem()" class="bg-slate-800/90 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold">🔄 Atualizar</button>
-      <button id="btn-sair-simulacao" onclick="sairModoFinanceiro()" class="hidden bg-slate-800 text-amber-300 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Voltar ADM</button>
+      <button onclick="carregarDadosNuvem()" class="bg-[#0F172A] border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Atualizar
+      </button>
+      <button id="btn-sair-simulacao" onclick="sairModoFinanceiro()" class="hidden bg-[#0F172A] text-amber-300 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Voltar ADM</button>
     </div>
   </div>
 
   <div class="grid grid-cols-2 gap-2">
-    <select id="finFilterEmpresa" onchange="syncFilters('financeiro')" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+    <select id="finFilterEmpresa" onchange="syncFilters('financeiro')" class="bg-[#0F172A] border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
       <option value="TODAS">Unidade: Todas</option>
       <option value="TeG Matriz">TeG Matriz</option>
       <option value="TeG Eventos">TeG Eventos</option>
     </select>
-    <select id="finFilterMes" onchange="syncFilters('financeiro')" class="bg-slate-900 border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+    <select id="finFilterMes" onchange="syncFilters('financeiro')" class="bg-[#0F172A] border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
       <option value="TODOS">Mês: Todos</option>
     </select>
   </div>
 
-  <div class="grid grid-cols-2 gap-2">
-    <button id="ftab-pagar" onclick="switchTab('pagar')" class="tab-active py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-      💸 Pagar Hoje <span id="fbadge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px]">0</span>
+  <div class="grid grid-cols-2 gap-1 bg-[#0F172A] p-1 rounded-xl border border-slate-800">
+    <button id="ftab-pagar" onclick="switchTab('pagar')" class="tab-active py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5">
+      <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Pagar Hoje <span id="fbadge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px] tabular-nums">0</span>
     </button>
-    <button id="ftab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-      📊 Dashboard
+    <button id="ftab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+      <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Dashboard
     </button>
   </div>
 </div>
 
 <!-- VIEW 1: VISÃO FINTEG FINANCEIRO (SOMENTE STATUS = AGENDADO) -->
-<main id="view-pagar" class="max-w-xl mx-auto px-4 pt-4 space-y-5">
-  <div class="card p-6 border-emerald-500/40 bg-gradient-to-br from-[#131c31] to-[#0f2922]">
+<main id="view-pagar" class="max-w-xl mx-auto w-full px-4 pt-5 space-y-5 flex-1">
+  <div class="card p-6 border-emerald-500/35 bg-gradient-to-br from-[#0F172A] to-[#0F2922] shadow-xl">
     <div class="flex items-center justify-between">
       <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Agendado a Pagar</p>
-      <span id="fin-qtd-contas" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0 contas</span>
+      <span id="fin-qtd-contas" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">0 contas</span>
     </div>
-    <p id="kpi-total-hoje" class="text-4xl font-black text-white mt-2 tracking-tight">R$ 0,00</p>
-    <p id="kpi-quitado-hoje" class="text-xs text-emerald-300/80 mt-2">Já pago: R$ 0,00</p>
+    <p id="kpi-total-hoje" class="text-4xl font-extrabold text-white mt-2 tracking-tight tabular-nums">R$ 0,00</p>
+    <p id="kpi-quitado-hoje" class="text-xs text-emerald-300/80 mt-2 tabular-nums">Já pago: R$ 0,00</p>
   </div>
 
-  <div id="toast-fin" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold"></div>
+  <div id="toast-fin" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold flex items-center gap-2"></div>
   <div id="lista-pagar-hoje" class="space-y-3.5"></div>
 
   <div id="box-pagos-hoje" class="hidden card border-slate-800/90 overflow-hidden">
     <button onclick="togglePagosHoje()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
       <div class="flex items-center gap-2">
-        <span class="text-emerald-400 text-sm">✅</span>
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
         <span id="titulo-pagos-hoje" class="text-xs font-bold text-slate-200">Pagos (0)</span>
       </div>
       <span id="seta-pagos-hoje" class="text-xs text-slate-400 font-bold">▼ Ver</span>
@@ -128,32 +238,43 @@
     <div id="lista-pagos-hoje" class="hidden px-4 pb-4 space-y-2.5 border-t border-slate-800/70 pt-3"></div>
   </div>
 
-  <div id="fin-footer-upload" class="fixed bottom-0 left-0 right-0 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
+  <div id="fin-footer-upload" class="fixed bottom-0 left-0 right-0 bg-[#090E1A]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
     <div class="max-w-xl mx-auto">
       <input type="file" id="uploadComprovantes" multiple accept=".pdf,image/*" onchange="processarComprovantesAutomatico(event)" class="hidden" />
-      <button id="btn-upload-fin" onclick="document.getElementById('uploadComprovantes').click()" class="btn-primary w-full py-4 px-6 rounded-2xl text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">📤 Enviar Comprovantes Pagos</button>
+      <button id="btn-upload-fin" onclick="document.getElementById('uploadComprovantes').click()" class="btn-primary w-full py-3.5 px-6 rounded-2xl text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+        <i data-lucide="upload-cloud" class="w-5 h-5"></i> Enviar Comprovantes Pagos
+      </button>
     </div>
   </div>
 </main>
 
 <!-- VIEW 2: OPERAÇÃO & CONCILIAÇÃO (EXCLUSIVO FINTEG ADM) -->
-<main id="view-operacao" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-6 hidden">
-  <div id="box-pendentes-vinculo" class="hidden card p-5 border-amber-500/50 bg-amber-500/10 space-y-3">
-    <div class="flex items-center justify-between">
-      <h3 class="text-sm font-bold text-amber-300">📎 Comprovantes Enviados Aguardando Vínculo Manual</h3>
-      <span class="text-xs text-amber-200/80">O Financeiro já enviou; associe à conta correspondente:</span>
+<main id="view-operacao" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-6 hidden flex-1">
+  <!-- Comprovantes sem vínculo -->
+  <div id="box-pendentes-vinculo" class="hidden card p-5 border-amber-500/40 bg-amber-500/10 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i> Comprovantes Enviados Aguardando Vínculo Manual
+      </h3>
+      <span class="text-xs text-amber-200/80">Associe à conta correspondente:</span>
     </div>
     <div id="lista-pendentes-vinculo" class="space-y-2"></div>
   </div>
 
-  <div class="card p-5 border-emerald-500/30">
-    <div class="mb-3">
-      <h2 class="text-base font-bold text-white">✍️ Novo Lançamento (Fornecedor, Folha/RH ou Extra)</h2>
-      <p class="text-xs text-slate-400">Somente itens com status <strong>Agendado</strong> aparecem na tela do <strong>FINTEG Financeiro</strong>. A <strong>Nota Fiscal (DANFE)</strong> fica armazenada exclusivamente aqui no ADM.</p>
+  <!-- Novo Lançamento -->
+  <div class="card p-5 border-emerald-500/25">
+    <div class="mb-4 flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-white">Novo Lançamento (Fornecedor, Folha/RH ou Extra)</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Somente itens com status <strong>Agendado</strong> aparecem na tela do <strong>FINTEG Financeiro</strong>. A <strong>Nota Fiscal (DANFE)</strong> fica armazenada exclusivamente aqui no ADM.</p>
+      </div>
     </div>
     <form onsubmit="adicionarManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Origem / Tipo</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Origem / Tipo</label>
         <select id="man-origem" onchange="toggleSetorManual()" class="input-dark">
           <option value="Notion">Fornecedor / Guia</option>
           <option value="Folha / RH">Folha / RH (Salários, Rescisão, VT)</option>
@@ -161,37 +282,37 @@
         </select>
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Fornecedor / Colaborador *</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Fornecedor / Colaborador *</label>
         <input type="text" id="man-fornecedor" required placeholder="Ex: Folha 05º Dia, VT Equipe, Friboi" class="input-dark" />
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Empresa / Unidade</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Empresa / Unidade</label>
         <select id="man-empresa" class="input-dark">
           <option value="TeG Matriz">TeG Matriz</option>
           <option value="TeG Eventos">TeG Eventos</option>
         </select>
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Valor (R$) *</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Valor (R$) *</label>
         <input type="text" id="man-valor" required placeholder="Ex: 450,00" class="input-dark" />
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Vencimento</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Vencimento</label>
         <input type="text" id="man-vencimento" placeholder="Ex: 07/12/2026" class="input-dark" />
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Competência</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Competência</label>
         <input type="text" id="man-competencia" value="12/2026" class="input-dark" />
       </div>
       <div id="wrap-man-classif">
-        <label class="block text-[11px] text-slate-400 mb-1">Classificação</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Classificação</label>
         <select id="man-classif" class="input-dark">
           <option value="Variável • Compras">Variável • Compras</option>
           <option value="Custo Fixo">Custo Fixo</option>
         </select>
       </div>
       <div id="wrap-man-rh" class="hidden">
-        <label class="block text-[11px] text-slate-400 mb-1">Tipo Folha / RH</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Tipo Folha / RH</label>
         <select id="man-rh-tipo" class="input-dark">
           <option value="Salário / Adiantamento">Salário / Adiantamento</option>
           <option value="Rescisão / Férias">Rescisão / Férias</option>
@@ -200,7 +321,7 @@
         </select>
       </div>
       <div id="wrap-man-setor" class="hidden">
-        <label class="block text-[11px] text-slate-400 mb-1">Praça / Setor</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Praça / Setor</label>
         <select id="man-setor" class="input-dark">
           <option value="Cozinha">Cozinha</option>
           <option value="Salão">Salão</option>
@@ -209,7 +330,7 @@
         </select>
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Status Inicial</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Status Inicial</label>
         <select id="man-status" class="input-dark">
           <option value="Agendado">Agendado (Liberado p/ Financeiro)</option>
           <option value="Novo">Novo (Retido no ADM)</option>
@@ -217,64 +338,98 @@
         </select>
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Código de Barras ou PIX</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Código de Barras ou PIX</label>
         <input type="text" id="man-codigo" placeholder="Cole o código ou chave PIX" class="input-dark" />
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Boleto / Guia / Holerite (Opcional)</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Boleto / Guia / Holerite (Opcional)</label>
         <input type="file" id="man-boleto-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
       </div>
       <div>
-        <label class="block text-[11px] text-slate-400 mb-1">Nota Fiscal / DANFE (Só ADM)</label>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Nota Fiscal / DANFE (Só ADM)</label>
         <input type="file" id="man-nota-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
       </div>
-      <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-        <button type="submit" id="btn-salvar-manual" class="btn-primary py-2.5 px-6 rounded-xl text-xs">+ Salvar Lançamento</button>
+      <div class="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
+        <button type="submit" id="btn-salvar-manual" class="btn-primary py-2.5 px-6 rounded-xl text-xs flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento
+        </button>
       </div>
     </form>
   </div>
 
+  <!-- Central de Importação & Roteamento -->
   <div class="card p-5">
-    <h2 class="text-base font-bold text-white mb-1">Importar Bases CSV & Roteamento Automático (Boletos + Notas Fiscais)</h2>
-    <p class="text-xs text-slate-400 mb-4">Suba todos os arquivos de uma vez: o sistema identifica o que é <strong>Boleto/Print</strong> e o que é <strong>Nota Fiscal / DANFE</strong> (exclusivo ADM). Na importação de <strong>Extras</strong>, o código aceita variações de cabeçalho para nome e data, mantém como <code>Agendado</code> para conferência de banco e trava duplicados via <code>ID_Unico</code>.</p>
-    <div class="flex flex-wrap items-center gap-3">
-      <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
-        <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar itens já "Pago"
-      </label>
-      <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
-        <input type="checkbox" id="chkApenasDezembro" class="accent-emerald-500" /> Apenas Dezembro
-      </label>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-white">Central de Importação & Roteamento Automático</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Suba CSVs do Notion ou Extras e vincule <strong>Boletos/Prints</strong> e <strong>Notas Fiscais (DANFE)</strong> automaticamente.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-[#090E1A] border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar "Pago"
+        </label>
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-[#090E1A] border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkApenasDezembro" class="accent-emerald-500" /> Apenas Dezembro
+        </label>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
       <input type="file" id="csvNotion" accept=".csv" onchange="importarCSVNotion(event)" class="hidden" />
-      <button onclick="document.getElementById('csvNotion').click()" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Notion</button>
+      <button onclick="document.getElementById('csvNotion').click()" class="bg-[#090E1A] hover:bg-slate-800 text-emerald-400 border border-emerald-500/40 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Importar CSV Notion
+      </button>
+
       <input type="file" id="pastaBoletosNotion" multiple accept=".pdf,image/*" onchange="vincularPastaBoletosNotion(event)" class="hidden" />
-      <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📂 Subir Boletos, Notas & Prints (PDF/JPG)</button>
+      <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+        <i data-lucide="folder-up" class="w-4 h-4"></i> Subir Boletos, Notas & Prints (PDF/JPG)
+      </button>
+
       <input type="file" id="csvExtras" accept=".csv" onchange="importarCSVExtras(event)" class="hidden" />
-      <button onclick="document.getElementById('csvExtras').click()" class="bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 px-4 py-2.5 rounded-xl text-xs font-bold">📥 Importar CSV Extras</button>
-      <button onclick="exportarCSVGestorWeb()" class="btn-primary px-4 py-2.5 rounded-xl text-xs ml-auto">📤 Exportar Fechamento GW (CSV)</button>
+      <button onclick="document.getElementById('csvExtras').click()" class="bg-[#090E1A] hover:bg-slate-800 text-indigo-400 border border-indigo-500/40 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="user-plus" class="w-4 h-4"></i> Importar CSV Extras
+      </button>
+
+      <button onclick="exportarCSVGestorWeb()" class="btn-primary px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 ml-auto shadow-lg shadow-emerald-500/15">
+        <i data-lucide="download" class="w-4 h-4"></i> Exportar Fechamento GW (CSV)
+      </button>
     </div>
   </div>
 
+  <!-- Regras De-Para Memorizadas -->
   <div class="card p-5">
-    <h2 class="text-base font-bold text-white mb-1">Regras De-Para Memorizadas (Custo Fixo vs. Variável)</h2>
-    <div id="lista-regras" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 mt-3"></div>
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-white">Regras De-Para (Memorização de Custos)</h2>
+          <p class="text-xs text-slate-400">Alterne fornecedores entre <strong>Custo Fixo</strong>, <strong>Folha / RH</strong> e <strong>Variável • Compras</strong>.</p>
+        </div>
+      </div>
+    </div>
+    <div id="lista-regras" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
   </div>
 
-  <!-- TABELA GERAL COM FILTRO DE DATA EXATA -->
-  <div class="card p-5 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+  <!-- Tabela Geral de Lançamentos -->
+  <div class="card overflow-hidden">
+    <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
       <div>
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="text-base font-bold text-white">Base Geral de Lançamentos</h2>
-          <span id="badge-contador-tabela" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-emerald-300 border border-slate-700">0 itens • R$ 0,00</span>
+          <span id="badge-contador-tabela" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#090E1A] text-emerald-400 border border-slate-700 tabular-nums">0 itens • R$ 0,00</span>
         </div>
         <p class="text-[11px] text-slate-400 mt-0.5">Mude o status para <strong>Agendado</strong> apenas nas linhas que o <strong>FINTEG Financeiro</strong> deve pagar.</p>
       </div>
-      <button id="btn-liberar-novos" onclick="liberarTodosNovos()" class="hidden bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold">✅ Liberar Todos "Novo" p/ Financeiro (0)</button>
+      <button id="btn-liberar-novos" onclick="liberarTodosNovos()" class="hidden bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="check-square" class="w-4 h-4"></i> Liberar Todos "Novo" (0)
+      </button>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-      <div class="lg:col-span-2">
-        <input type="text" id="tbl-busca" oninput="renderAll()" placeholder="🔍 Buscar fornecedor, colaborador, valor..." class="input-dark" />
+    <div class="p-4 bg-[#090E1A]/60 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+      <div class="lg:col-span-2 relative">
+        <input type="text" id="tbl-busca" oninput="renderAll()" placeholder="Buscar fornecedor, colaborador, valor..." class="input-dark" />
       </div>
       <div>
         <input type="date" id="tbl-data" onchange="renderAll()" title="Filtrar por data exata de vencimento" class="input-dark" />
@@ -282,25 +437,25 @@
       <div>
         <select id="tbl-status" onchange="renderAll()" class="input-dark">
           <option value="TODOS">Status: Todos</option>
-          <option value="Novo">🟡 Novo (Retido)</option>
-          <option value="Agendado">🔵 Agendado (Financeiro)</option>
-          <option value="Pago">🟢 Pago</option>
-          <option value="AGENDADO_COM_COMP">⚠️ Agendado c/ Recibo</option>
+          <option value="Novo">Novo (Retido)</option>
+          <option value="Agendado">Agendado (Financeiro)</option>
+          <option value="Pago">Pago</option>
+          <option value="AGENDADO_COM_COMP">Agendado c/ Recibo</option>
         </select>
       </div>
       <div>
         <select id="tbl-origem" onchange="renderAll()" class="input-dark">
           <option value="TODAS">Origem: Todas</option>
           <option value="Notion">Notion (Fornecedores)</option>
-          <option value="Folha / RH">💼 Folha / RH</option>
+          <option value="Folha / RH">Folha / RH</option>
           <option value="Extras Forms">Extras Forms</option>
         </select>
       </div>
       <div>
         <select id="tbl-anexo" onchange="renderAll()" class="input-dark">
           <option value="TODOS">Anexos: Todos</option>
-          <option value="SEM_BOLETO">Sem Boleto anexado</option>
-          <option value="COM_BOLETO">Com Boleto anexado</option>
+          <option value="SEM_BOLETO">Sem Boleto</option>
+          <option value="COM_BOLETO">Com Boleto</option>
           <option value="SEM_NOTA">Sem Nota Fiscal</option>
           <option value="COM_NOTA">Com Nota Fiscal</option>
           <option value="SEM_COMP">Sem Comprovante</option>
@@ -314,24 +469,26 @@
           <option value="VALOR_DESC">Maior Valor</option>
           <option value="FORN_ASC">Nome (A-Z)</option>
         </select>
-        <button onclick="limparFiltrosTabela()" title="Limpar filtros" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 rounded-lg text-xs font-bold shrink-0">✕</button>
+        <button onclick="limparFiltrosTabela()" title="Limpar filtros" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 rounded-lg text-xs font-bold shrink-0">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead class="text-slate-400 border-b border-slate-800">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-[#090E1A]/90 text-slate-400 uppercase text-[11px] border-b border-slate-800">
           <tr>
-            <th class="py-2 pr-3">Origem</th>
-            <th class="py-2 pr-3">Fornecedor / Colaborador</th>
-            <th class="py-2 pr-3">Vencimento</th>
-            <th class="py-2 pr-3">Valor</th>
-            <th class="py-2 pr-3">Boleto / Guia</th>
-            <th class="py-2 pr-3">Nota Fiscal</th>
-            <th class="py-2 pr-3">Status</th>
-            <th class="py-2 pr-3">Banco</th>
-            <th class="py-2 pr-3">Comprovante Pago</th>
-            <th class="py-2">Ação</th>
+            <th class="py-3 px-4">Origem</th>
+            <th class="py-3 px-3">Fornecedor / Colaborador</th>
+            <th class="py-3 px-3">Vencimento</th>
+            <th class="py-3 px-3">Valor</th>
+            <th class="py-3 px-3">Boleto / Guia</th>
+            <th class="py-3 px-3">Nota Fiscal</th>
+            <th class="py-3 px-3">Status</th>
+            <th class="py-3 px-3">Banco</th>
+            <th class="py-3 px-3">Comprovante</th>
+            <th class="py-3 px-4 text-right">Ação</th>
           </tr>
         </thead>
         <tbody id="tabela-geral" class="divide-y divide-slate-800/70"></tbody>
@@ -341,17 +498,26 @@
 </main>
 
 <!-- VIEW 3: CALENDÁRIO DE VENCIMENTOS (EXCLUSIVO FINTEG ADM) -->
-<main id="view-calendario" class="max-w-7xl mx-auto px-4 lg:px-0 space-y-5 hidden">
+<main id="view-calendario" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5 hidden flex-1">
   <div class="card p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-extrabold text-white">📅 Calendário de Vencimentos & Conferência GW (Exclusivo ADM)</h2>
-        <p class="text-xs text-slate-400">Visão mensal estilo Notion para conferir o que vence e o total de cada dia antes de bater com o sistema GW. Invisível para o FINTEG Financeiro.</p>
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Calendário de Vencimentos & Conferência GW</h2>
+          <p class="text-xs text-slate-400">Visão mensal exclusiva do ADM para conferir o total de cada dia antes de bater com o GW.</p>
+        </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="mudarMesCalendario(-1)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs font-bold">◀ Mês Ant.</button>
+        <button onclick="mudarMesCalendario(-1)" class="bg-[#090E1A] hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Ant.
+        </button>
         <span id="cal-titulo-mes" class="text-sm font-extrabold text-emerald-400 min-w-[140px] text-center">Dezembro 2026</span>
-        <button onclick="mudarMesCalendario(1)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs font-bold">Próx. Mês ▶</button>
+        <button onclick="mudarMesCalendario(1)" class="bg-[#090E1A] hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          Próx. <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
     </div>
 
@@ -364,43 +530,174 @@
   <div id="cal-detalhe-dia" class="card p-5 space-y-3 hidden">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 id="cal-detalhe-titulo" class="text-base font-bold text-white">Lançamentos do dia</h3>
-      <span id="cal-detalhe-total" class="text-sm font-black text-emerald-400">R$ 0,00</span>
+      <span id="cal-detalhe-total" class="text-sm font-black text-emerald-400 tabular-nums">R$ 0,00</span>
     </div>
     <div id="cal-detalhe-lista" class="space-y-2 text-xs"></div>
   </div>
 </main>
 
-<!-- VIEW 4: DASHBOARD EXECUTIVO -->
-<main id="view-dashboard" class="max-w-7xl mx-auto px-4 pt-4 lg:px-0 space-y-6 hidden">
+<!-- VIEW 4: DASHBOARD EXECUTIVO (ESTILO SHIM.HTML COM GRÁFICO DE ROSCA + BARRAS) -->
+<main id="view-dashboard" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-6 hidden flex-1">
+
+  <!-- 5 KPI Cards com Ícones Lucide -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
     <div class="card p-5">
-      <p class="text-xs text-slate-400 font-bold uppercase">Total Desembolsado / Previsto</p>
-      <p id="dash-total" class="text-2xl font-black text-white mt-1">R$ 0,00</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Desembolso Total</span>
+        <div class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <p id="dash-total" class="text-2xl font-extrabold text-white mt-2 tabular-nums">R$ 0,00</p>
+      <p id="dash-total-sub" class="text-xs text-slate-400 mt-1 tabular-nums">0 lançamentos</p>
     </div>
+
     <div class="card p-5">
-      <p class="text-xs text-sky-400 font-bold uppercase">Custo Fixo Operacional</p>
-      <p id="dash-fixo" class="text-2xl font-black text-sky-400 mt-1">R$ 0,00</p>
-      <p id="dash-fixo-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Custo Fixo</span>
+        <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-fixo" class="text-xl font-extrabold text-sky-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-fixo-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Aluguel, energia, sistemas</p>
     </div>
+
     <div class="card p-5">
-      <p class="text-xs text-amber-400 font-bold uppercase">Folha / RH & Benefícios</p>
-      <p id="dash-rh" class="text-2xl font-black text-amber-400 mt-1">R$ 0,00</p>
-      <p id="dash-rh-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Folha / RH</span>
+        <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-rh" class="text-xl font-extrabold text-amber-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-rh-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Salários, VT, benefícios</p>
     </div>
+
     <div class="card p-5">
-      <p class="text-xs text-emerald-400 font-bold uppercase">Variável • Compras/Insumos</p>
-      <p id="dash-var-compras" class="text-2xl font-black text-emerald-400 mt-1">R$ 0,00</p>
-      <p id="dash-var-compras-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Variável • Compras</span>
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="package" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-var-compras" class="text-xl font-extrabold text-emerald-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-var-compras-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Insumos, carnes, bebidas</p>
     </div>
+
     <div class="card p-5">
-      <p class="text-xs text-purple-400 font-bold uppercase">Variável • Extras/Freelancers</p>
-      <p id="dash-var-extras" class="text-2xl font-black text-purple-400 mt-1">R$ 0,00</p>
-      <p id="dash-var-extras-pct" class="text-xs text-slate-400 mt-1">0% do total</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Variável • Extras</span>
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-var-extras" class="text-xl font-extrabold text-indigo-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-var-extras-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 tabular-nums">0%</span>
+      </div>
+      <p id="dash-extras-sub" class="text-xs text-slate-400 mt-1 tabular-nums">0 diárias</p>
     </div>
   </div>
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <div class="card p-5"><h3 class="text-sm font-bold text-white mb-3">Extras por Praça / Setor</h3><div id="dash-setores" class="space-y-3 text-xs"></div></div>
-    <div class="card p-5"><h3 class="text-sm font-bold text-white mb-3">Resumo de Saídas por Banco</h3><div id="dash-bancos" class="space-y-3 text-xs"></div></div>
+
+  <!-- Charts Row 1: Rosca SVG + Extras por Setor -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-6 card p-6 flex flex-col justify-between">
+      <div>
+        <h3 class="text-base font-bold text-white">Distribuição de Custos</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Proporção entre Compras, Fixo, Folha/RH e Extras</p>
+      </div>
+
+      <div class="my-6 flex flex-col sm:flex-row items-center justify-around gap-6">
+        <div class="relative w-44 h-44 shrink-0">
+          <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+            <path class="text-slate-800" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-compras" class="text-emerald-500 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-fixo" class="text-sky-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-rh" class="text-amber-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-extras" class="text-indigo-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400">Variável</span>
+            <span id="donut-variavel-pct" class="text-xl font-extrabold text-white tabular-nums">0%</span>
+          </div>
+        </div>
+
+        <div class="w-full space-y-2">
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="text-xs text-slate-300">Variável • Compras</span></div>
+            <span id="leg-compras" class="text-xs font-bold text-emerald-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span><span class="text-xs text-slate-300">Custo Fixo</span></div>
+            <span id="leg-fixo" class="text-xs font-bold text-sky-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-xs text-slate-300">Folha / RH</span></div>
+            <span id="leg-rh" class="text-xs font-bold text-amber-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span><span class="text-xs text-slate-300">Variável • Extras</span></div>
+            <span id="leg-extras" class="text-xs font-bold text-indigo-400 tabular-nums">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+        <div id="stack-compras" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-fixo" class="bg-sky-400 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-rh" class="bg-amber-400 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-extras" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-6 card p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Extras por Praça / Setor</h3>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">Extras Forms</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">Distribuição das diárias por área operacional</p>
+      </div>
+      <div id="dash-setores" class="space-y-4 my-6"></div>
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span>Consolidado do período</span>
+        <span id="extras-sector-total" class="font-bold text-indigo-400 tabular-nums">Total: R$ 0,00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2: Ranking Fornecedores + Bancos -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 card p-6">
+      <h3 class="text-base font-bold text-white">Ranking dos Maiores Fornecedores</h3>
+      <p class="text-xs text-slate-400 mt-0.5 mb-4">Top 5 fornecedores de maior peso no desembolso do período</p>
+      <div id="top-suppliers-list" class="space-y-3.5"></div>
+    </div>
+
+    <div class="lg:col-span-5 card p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Resumo de Saídas por Banco</h3>
+          <i data-lucide="landmark" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5 mb-4">Batimento rápido de extrato para conciliação no GW</p>
+        <div id="dash-bancos" class="space-y-2.5"></div>
+      </div>
+      <div class="mt-5 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+        <span>Considera apenas lançamentos com status <strong>Pago</strong>.</span>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -409,11 +706,18 @@
   <div class="card max-w-3xl w-full p-4 space-y-3 border-slate-700 flex flex-col max-h-[90vh]">
     <div class="flex items-center justify-between shrink-0">
       <h3 id="modal-preview-titulo" class="text-sm font-bold text-white truncate pr-4">Documento</h3>
-      <button onclick="fecharModalDocumento()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg font-bold text-xs">✕ Fechar</button>
+      <button onclick="fecharModalDocumento()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg font-bold text-xs flex items-center gap-1">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i> Fechar
+      </button>
     </div>
     <div id="modal-preview-body" class="bg-slate-950 rounded-xl overflow-y-auto flex flex-col items-center p-2 min-h-[260px] flex-1 space-y-3"></div>
   </div>
 </div>
+
+<!-- Footer -->
+<footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-8">
+  FINTEG • Centro de Comando Financeiro • TeG Restaurante
+</footer>
 
 <script>
 const SENHA_ZERAR_BASE = 'TEG2026';
@@ -441,6 +745,10 @@ let abaAtual = 'pagar';
 let calAno = 2026;
 let calMes = 11;
 let calDiaSelecionado = '';
+
+function refreshIcons() {
+  if (window.lucide) window.lucide.createIcons();
+}
 
 function limparFiltrosTabela() {
   document.getElementById('tbl-busca').value = '';
@@ -545,11 +853,11 @@ function renderCalendario() {
       <div onclick="selecionarDiaCalendario('${iso}')" class="cal-day ${ativo} flex flex-col justify-between">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold ${itens.length ? 'text-white' : 'text-slate-500'}">${d}</span>
-          ${itens.length ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${itens.length}</span>` : ''}
+          ${itens.length ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">${itens.length}</span>` : ''}
         </div>
         ${itens.length ? `
           <div class="mt-1 space-y-0.5">
-            <div class="text-[11px] font-black text-emerald-400 truncate">${formatBRL(total)}</div>
+            <div class="text-[11px] font-black text-emerald-400 truncate tabular-nums">${formatBRL(total)}</div>
             ${qtdAgendado > 0 ? `<div class="text-[9px] text-sky-300 font-semibold">${qtdAgendado} agend.</div>` : `<div class="text-[9px] text-slate-500">Pago/Novo</div>`}
           </div>` : ''}
       </div>`;
@@ -565,12 +873,12 @@ function renderCalendario() {
     document.getElementById('cal-detalhe-titulo').textContent = `Vencimentos em ${d}/${m}/${a} (${itensDia.length} ${itensDia.length === 1 ? 'conta' : 'contas'})`;
     document.getElementById('cal-detalhe-total').textContent = formatBRL(itensDia.reduce((s, x) => s + x.valor, 0));
     listaDet.innerHTML = itensDia.map(item => `
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div>
           <span class="font-bold text-white">${item.fornecedor}</span>
           <span class="text-[11px] text-slate-400 ml-2">${item.origem} • ${item.status}</span>
         </div>
-        <span class="font-black text-emerald-400">${formatBRL(item.valor)}</span>
+        <span class="font-black text-emerald-400 tabular-nums">${formatBRL(item.valor)}</span>
       </div>`).join('');
   } else {
     boxDet.classList.add('hidden');
@@ -619,7 +927,6 @@ function syncFilters(origem) {
 function aplicarModoTela() {
   const isFin = modoFinanceiroAtivo;
   document.getElementById('admin-header').classList.toggle('hidden', isFin);
-  document.getElementById('admin-nav').classList.toggle('hidden', isFin);
   document.getElementById('financeiro-header-wrap').classList.toggle('hidden', !isFin);
 
   const veioPorParametro = (paramModo === 'financeiro' || paramModo === 'joao');
@@ -639,26 +946,27 @@ function setCloudStatus(ok, msg) {
   const el = document.getElementById('cloud-status');
   if (!el) return;
   el.className = ok
-    ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-    : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
-  el.textContent = msg || (ok ? '☁️ Nuvem Conectada' : '⚠️ Erro');
+    ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+    : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+  el.textContent = msg || (ok ? 'Nuvem Conectada' : 'Erro');
 }
 
 function mostrarToastFin(msg) {
   const t = document.getElementById('toast-fin');
-  t.textContent = msg;
+  t.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
   t.classList.remove('hidden');
+  refreshIcons();
   setTimeout(() => t.classList.add('hidden'), 6000);
 }
 
 async function carregarDadosNuvem() {
   try {
-    setCloudStatus(true, '⏳ Sincronizando...');
+    setCloudStatus(true, 'Sincronizando...');
     const [resLanc, resRegras] = await Promise.all([
       db.from('lancamentos').select('*').order('created_at', { ascending: false }),
       db.from('regras_fornecedores').select('*')
     ]);
-    if (resLanc.error) { setCloudStatus(false, '⚠️ ' + resLanc.error.message); return; }
+    if (resLanc.error) { setCloudStatus(false, resLanc.error.message); return; }
     lancamentos = (resLanc.data || []).map(row => ({
       ...row,
       status: String(row.status || 'Novo').trim(),
@@ -667,23 +975,23 @@ async function carregarDadosNuvem() {
     }));
     regras = {};
     (resRegras.data || []).forEach(r => { regras[r.fornecedor] = r.classificacao; });
-    setCloudStatus(true, '☁️ Nuvem Conectada');
+    setCloudStatus(true, 'Nuvem Conectada');
     renderAll();
   } catch (err) {
-    setCloudStatus(false, '⚠️ ' + err.message);
+    setCloudStatus(false, err.message);
   }
 }
 
 async function resetBase() {
-  const senhaDigitada = prompt('⚠️ AÇÃO CRÍTICA: Isso apagará TODOS os lançamentos e regras da nuvem.\n\nDigite a senha de segurança para confirmar:');
+  const senhaDigitada = prompt('AÇÃO CRÍTICA: Isso apagará TODOS os lançamentos e regras da nuvem.\n\nDigite a senha de segurança para confirmar:');
   if (senhaDigitada === null) return;
   if (senhaDigitada.trim() !== SENHA_ZERAR_BASE) {
-    alert('❌ Senha incorreta! A base de dados está protegida e nada foi apagado.');
+    alert('Senha incorreta! A base de dados está protegida e nada foi apagado.');
     return;
   }
   if (!confirm('Senha confirmada. Tem certeza absoluta que deseja zerar toda a base agora?')) return;
 
-  setCloudStatus(true, '⏳ Limpando...');
+  setCloudStatus(true, 'Limpando...');
   await db.from('lancamentos').delete().neq('id', '0');
   await db.from('regras_fornecedores').delete().neq('fornecedor', '0');
   comprovantesSemVinculo = [];
@@ -699,15 +1007,16 @@ function switchTab(tab) {
     const viewEl = document.getElementById('view-' + t);
     if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
     const btn = document.getElementById('tab-' + t);
-    if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-3 px-4 rounded-xl text-sm flex items-center justify-center gap-2';
+    if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all whitespace-nowrap';
   });
 
   ['pagar', 'dashboard'].forEach(t => {
     const fbtn = document.getElementById('ftab-' + t);
-    if (fbtn) fbtn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5';
+    if (fbtn) fbtn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5';
   });
 
   if (tab === 'calendario') renderCalendario();
+  refreshIcons();
 }
 
 function toggleSetorManual() {
@@ -796,7 +1105,10 @@ async function adicionarManual(e) {
   const boletoFile = document.getElementById('man-boleto-file').files[0];
   const notaFile = document.getElementById('man-nota-file').files[0];
 
-  if (!fornecedor || !valor) { btn.disabled = false; btn.textContent = '+ Salvar Lançamento'; return alert('Preencha o nome e um valor válido.'); }
+  if (!fornecedor || !valor) {
+    btn.disabled = false; btn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento'; refreshIcons();
+    return alert('Preencha o nome e um valor válido.');
+  }
 
   let boletoUrl = boletoFile ? await uploadArquivoStorage(boletoFile, 'boleto_') : '';
   let notaUrl = notaFile ? await uploadArquivoStorage(notaFile, 'nota_') : '';
@@ -810,7 +1122,7 @@ async function adicionarManual(e) {
   };
 
   const { error } = await db.from('lancamentos').insert(payload);
-  btn.disabled = false; btn.textContent = '+ Salvar Lançamento';
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento'; refreshIcons();
   if (error) return alert('Erro: ' + error.message);
 
   document.getElementById('man-fornecedor').value = '';
@@ -823,7 +1135,7 @@ async function adicionarManual(e) {
 
 async function anexarBoletoLinha(id, event) {
   const file = event.target.files[0]; if (!file) return;
-  setCloudStatus(true, '⏳ Subindo boleto...');
+  setCloudStatus(true, 'Subindo boleto...');
   const url = await uploadArquivoStorage(file, 'boleto_');
   if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', id); await carregarDadosNuvem(); }
 }
@@ -834,7 +1146,7 @@ async function removerBoletoLinha(id) {
 }
 async function anexarNotaLinha(id, event) {
   const file = event.target.files[0]; if (!file) return;
-  setCloudStatus(true, '⏳ Subindo Nota Fiscal...');
+  setCloudStatus(true, 'Subindo Nota Fiscal...');
   const url = await uploadArquivoStorage(file, 'nota_');
   if (url) { await db.from('lancamentos').update({ nota_url: url }).eq('id', id); await carregarDadosNuvem(); }
 }
@@ -868,8 +1180,8 @@ async function vincularPastaBoletosNotion(e) {
     const nomeLower = file.name.toLowerCase();
     const isPdf = file.type === 'application/pdf' || nomeLower.endsWith('.pdf');
     let textoBruto = decodeURIComponent(file.name);
-    if (isPdf) { btn.textContent = `⏳ Lendo PDF ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoPDF(file); }
-    else { btn.textContent = `⏳ OCR JPG ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoImagemOCR(file); }
+    if (isPdf) { btn.textContent = `Lendo PDF ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoPDF(file); }
+    else { btn.textContent = `OCR JPG ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoImagemOCR(file); }
 
     const ehNota = /\b(nf|nfe|danfe|nota)\b/.test(nomeLower) || ehNotaFiscalNoTexto(textoBruto);
     const valoresDoc = extrairValoresAvancado(textoBruto);
@@ -894,7 +1206,8 @@ async function vincularPastaBoletosNotion(e) {
     }
   }
   await carregarDadosNuvem();
-  btn.disabled = false; btn.textContent = '📂 Subir Boletos, Notas & Prints (PDF/JPG)';
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="folder-up" class="w-4 h-4"></i> Subir Boletos, Notas & Prints (PDF/JPG)';
+  refreshIcons();
   e.target.value = '';
   alert(`Concluído!\n• ${boletosVinculados} Boleto(s)\n• ${notasVinculadas} Nota(s) Fiscal(is)${naoEncontrados.length ? '\n• Não vinculados: ' + naoEncontrados.length : ''}`);
 }
@@ -1005,7 +1318,6 @@ function importarCSVNotion(e) {
   reader.readAsText(file, 'UTF-8');
 }
 
-// IMPORTADOR DE EXTRAS BLINDADO (Nome + Data + Trava ID_Unico + Status Agendado p/ conferência de banco)
 function importarCSVExtras(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -1160,8 +1472,10 @@ function renderAll() {
   document.getElementById('badge-novos').textContent = novos.length;
 
   const btnLiberar = document.getElementById('btn-liberar-novos');
-  if (novos.length > 0) { btnLiberar.classList.remove('hidden'); btnLiberar.textContent = `✅ Liberar Todos "Novo" p/ Financeiro (${novos.length})`; }
-  else btnLiberar.classList.add('hidden');
+  if (novos.length > 0) {
+    btnLiberar.classList.remove('hidden');
+    btnLiberar.innerHTML = `<i data-lucide="check-square" class="w-4 h-4"></i> Liberar Todos "Novo" (${novos.length})`;
+  } else btnLiberar.classList.add('hidden');
 
   const totalAgendado = agendados.reduce((s, x) => s + x.valor, 0);
   const totalPago = pagos.reduce((s, x) => s + x.valor, 0);
@@ -1169,46 +1483,55 @@ function renderAll() {
   document.getElementById('kpi-quitado-hoje').textContent = `Já pago: ${formatBRL(totalPago)}`;
   document.getElementById('fin-qtd-contas').textContent = `${agendados.length} ${agendados.length === 1 ? 'conta' : 'contas'}`;
 
+  // Cards Visão Financeiro
   const listaPagar = document.getElementById('lista-pagar-hoje');
   listaPagar.innerHTML = agendados.length === 0
-    ? `<div class="card p-8 text-center space-y-2 border-slate-800"><p class="text-2xl">✅</p><p class="text-base font-bold text-white">Tudo pago por hoje!</p><p class="text-xs text-slate-400">Nenhuma conta com status Agendado pendente.</p></div>`
+    ? `<div class="card p-8 text-center space-y-2 border-slate-800"><div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div><p class="text-base font-bold text-white">Tudo pago por hoje!</p><p class="text-xs text-slate-400">Nenhuma conta com status Agendado pendente.</p></div>`
     : agendados.map(item => {
         const foiCopiado = codigosCopiados.has(item.id);
-        const tagRH = item.origem === 'Folha / RH' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">💼 ${item.setor || 'Folha / RH'}</span>` : '';
+        const isExtra = item.origem === 'Extras Forms';
+        const isRH = item.origem === 'Folha / RH';
+        const originBadge = isExtra
+          ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"><i data-lucide="user-check" class="w-3 h-3"></i> Extra</span>`
+          : isRH
+            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"><i data-lucide="briefcase" class="w-3 h-3"></i> ${item.setor || 'Folha / RH'}</span>`
+            : `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i data-lucide="truck" class="w-3 h-3"></i> Fornecedor</span>`;
         return `
-          <div class="card p-4 space-y-3 border-slate-800">
+          <div class="card p-4 space-y-3 border-slate-800 hover:border-slate-700 transition">
             <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <h3 class="font-extrabold text-base text-white">${item.fornecedor}</h3>
-                  ${tagRH}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  ${originBadge}
+                  <span class="text-[10px] text-slate-400 bg-[#090E1A] px-2 py-0.5 rounded border border-slate-800">${item.empresa}</span>
                 </div>
-                <p class="text-xs text-slate-400 mt-0.5">Vencimento: ${item.vencimento} • ${item.empresa}</p>
+                <h3 class="font-extrabold text-base text-white truncate">${item.fornecedor}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Vencimento: ${item.vencimento}</p>
               </div>
-              <span class="font-black text-lg text-emerald-400 whitespace-nowrap">${formatBRL(item.valor)}</span>
+              <span class="font-extrabold text-lg text-emerald-400 whitespace-nowrap tabular-nums">${formatBRL(item.valor)}</span>
             </div>
             <div class="flex items-center justify-between pt-1">
               ${item.boleto_url
-                ? `<button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="inline-flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-xl text-xs font-bold">👁️ Ver Boleto / Guia</button>`
-                : `<span class="inline-flex items-center gap-1.5 bg-purple-500/15 text-purple-300 border border-purple-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold">⚡ PIX Direto (Sem Boleto)</span>`}
-              ${foiCopiado ? `<span class="text-[11px] font-bold text-emerald-400">✓ Código copiado</span>` : ''}
+                ? `<button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="inline-flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-xl text-xs font-bold"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Ver Boleto / Guia</button>`
+                : `<span class="inline-flex items-center gap-1.5 bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold"><i data-lucide="zap" class="w-3 h-3"></i> PIX Direto (Sem Boleto)</span>`}
+              ${foiCopiado ? `<span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Copiado</span>` : ''}
             </div>
             ${item.codigo
-              ? `<button onclick="copiarCodigoFin('${item.id}', '${item.codigo.replace(/'/g, "\\'")}')" class="w-full py-3 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${foiCopiado ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">${foiCopiado ? '✓ Copiado! Colar no Banco' : '📋 Copiar Código de Barras / PIX'}</button>`
-              : `<div class="text-center py-2 rounded-xl bg-slate-900 text-slate-500 text-xs">Sem código cadastrado — confira o documento acima</div>`}
+              ? `<button onclick="copiarCodigoFin('${item.id}', '${item.codigo.replace(/'/g, "\\'")}')" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${foiCopiado ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'}"><i data-lucide="${foiCopiado ? 'check' : 'copy'}" class="w-3.5 h-3.5"></i> ${foiCopiado ? 'Copiado! Colar no Banco' : 'Copiar Código de Barras / PIX'}</button>`
+              : `<div class="text-center py-2 rounded-xl bg-[#090E1A] text-slate-500 text-xs">Sem código cadastrado — confira o documento acima</div>`}
           </div>`;
       }).join('');
 
+  // Pagos
   const boxPagos = document.getElementById('box-pagos-hoje');
   const listaPagos = document.getElementById('lista-pagos-hoje');
   if (pagos.length > 0) {
     boxPagos.classList.remove('hidden');
     document.getElementById('titulo-pagos-hoje').textContent = `Pagos (${pagos.length} • ${formatBRL(totalPago)})`;
     listaPagos.innerHTML = pagos.map(p => `
-      <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-between gap-2">
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800/80 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <p class="text-xs font-bold text-slate-200 truncate">${p.fornecedor}</p>
-          <p class="text-[11px] text-slate-400">${formatBRL(p.valor)} ${p.banco ? '• ' + p.banco : ''}</p>
+          <p class="text-[11px] text-slate-400 tabular-nums">${formatBRL(p.valor)} ${p.banco ? '• ' + p.banco : ''}</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           ${p.boleto_url ? `<button onclick="abrirDocumentoUrl('${p.boleto_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Boleto</button>` : ''}
@@ -1217,12 +1540,13 @@ function renderAll() {
       </div>`).join('');
   } else boxPagos.classList.add('hidden');
 
+  // Pendentes de vínculo
   const boxPend = document.getElementById('box-pendentes-vinculo');
   const listaPend = document.getElementById('lista-pendentes-vinculo');
   if (comprovantesSemVinculo.length > 0) {
     boxPend.classList.remove('hidden');
     listaPend.innerHTML = comprovantesSemVinculo.map((c, idx) => `
-      <div class="p-3 rounded-xl bg-slate-900/90 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="text-xs"><span class="font-bold text-white">${c.name}</span><span class="text-slate-400 ml-2">Banco: ${c.banco || '-'} • Valor lido: ${c.valorLido ? formatBRL(c.valorLido) : '-'}</span></div>
         <div class="flex items-center gap-2">
           <select id="sel-vinc-${idx}" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-white">${agendados.map(a => `<option value="${a.id}">${a.fornecedor} (${formatBRL(a.valor)})</option>`).join('')}</select>
@@ -1232,18 +1556,20 @@ function renderAll() {
       </div>`).join('');
   } else boxPend.classList.add('hidden');
 
+  // Regras De-Para
   const listaRegras = document.getElementById('lista-regras');
   const fornecedoresUnicos = Object.keys(regras);
   listaRegras.innerHTML = fornecedoresUnicos.length === 0 ? `<p class="text-xs text-slate-500 col-span-3">Sem regras ainda.</p>` : fornecedoresUnicos.map(f => `
-    <div class="p-3 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-slate-200 truncate">${f}</span>
-      <select onchange="alterarRegra('${f.replace(/'/g, "\\'")}', this.value)" class="bg-slate-800 text-xs rounded px-2 py-1 text-emerald-300 border border-slate-700">
+    <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800 flex items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-slate-200 truncate" title="${f}">${f}</span>
+      <select onchange="alterarRegra('${f.replace(/'/g, "\\'")}', this.value)" class="bg-slate-800 text-[11px] font-bold rounded-lg px-2 py-1 text-emerald-300 border border-slate-700 focus:outline-none">
         <option value="Custo Fixo" ${regras[f] === 'Custo Fixo' ? 'selected' : ''}>Custo Fixo</option>
         <option value="Folha / RH" ${regras[f] === 'Folha / RH' ? 'selected' : ''}>Folha / RH</option>
         <option value="Variável • Compras" ${regras[f] === 'Variável • Compras' ? 'selected' : ''}>Variável • Compras</option>
       </select>
     </div>`).join('');
 
+  // Tabela Geral
   const dadosTabela = getFilteredTabela(dados);
   const somaTabela = dadosTabela.reduce((s, x) => s + x.valor, 0);
   const badgeCont = document.getElementById('badge-contador-tabela');
@@ -1251,38 +1577,41 @@ function renderAll() {
 
   const tbody = document.getElementById('tabela-geral');
   tbody.innerHTML = dadosTabela.length === 0
-    ? `<tr><td colspan="10" class="py-6 text-center text-slate-500">Nenhum lançamento encontrado com os filtros selecionados.</td></tr>`
+    ? `<tr><td colspan="10" class="py-8 text-center text-slate-500">Nenhum lançamento encontrado com os filtros selecionados.</td></tr>`
     : dadosTabela.map(item => {
         const st = String(item.status || '').trim().toLowerCase();
         const isRH = item.origem === 'Folha / RH';
+        const isExtra = item.origem === 'Extras Forms';
         return `
-          <tr>
-            <td class="py-2.5 pr-3">
-              <span class="${isRH ? 'text-amber-300 font-bold' : 'text-slate-400'}">${isRH ? '💼 Folha / RH' : item.origem}</span>
-              ${isRH && item.setor && item.setor !== '-' ? `<div class="text-[10px] text-amber-400/80">${item.setor}</div>` : ''}
+          <tr class="hover:bg-slate-800/35 transition">
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${isRH ? 'bg-amber-500/15 text-amber-300' : isExtra ? 'bg-indigo-500/15 text-indigo-400' : 'bg-emerald-500/15 text-emerald-400'}">
+                ${isRH ? 'Folha/RH' : isExtra ? 'Extras' : 'Notion'}
+              </span>
+              ${isRH && item.setor && item.setor !== '-' ? `<div class="text-[10px] text-amber-400/80 mt-0.5">${item.setor}</div>` : ''}
             </td>
-            <td class="py-2.5 pr-3 font-semibold text-white">${item.fornecedor}</td>
-            <td class="py-2.5 pr-3 text-slate-300">${item.vencimento}</td>
-            <td class="py-2.5 pr-3 font-bold text-slate-200">${formatBRL(item.valor)}</td>
-            <td class="py-2.5 pr-3">
+            <td class="py-3 px-3 font-semibold text-white">${item.fornecedor}</td>
+            <td class="py-3 px-3 text-slate-300 tabular-nums">${item.vencimento}</td>
+            <td class="py-3 px-3 font-bold text-slate-100 tabular-nums">${formatBRL(item.valor)}</td>
+            <td class="py-3 px-3">
               ${item.boleto_url
-                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-1 rounded text-[11px] font-semibold">👁️ Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="eye" class="w-3 h-3"></i> Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
                 : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-sky-300 underline">+ Anexar<input type="file" accept=".pdf,image/*" onchange="anexarBoletoLinha('${item.id}', event)" class="hidden" /></label>`}
             </td>
-            <td class="py-2.5 pr-3">
+            <td class="py-3 px-3">
               ${item.nota_url
-                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.nota_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Nota Fiscal')" class="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-1 rounded text-[11px] font-semibold">🧾 Ver NF</button><button onclick="removerNotaLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.nota_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Nota Fiscal')" class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> NF</button><button onclick="removerNotaLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
                 : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-amber-300 underline">+ Nota<input type="file" accept=".pdf,image/*" onchange="anexarNotaLinha('${item.id}', event)" class="hidden" /></label>`}
             </td>
-            <td class="py-2.5 pr-3">
-              <select onchange="alterarStatus('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
+            <td class="py-3 px-3">
+              <select onchange="alterarStatus('${item.id}', this.value)" class="bg-[#090E1A] border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
                 <option value="Novo" ${st === 'novo' ? 'selected' : ''}>Novo</option>
                 <option value="Agendado" ${st === 'agendado' ? 'selected' : ''}>Agendado</option>
                 <option value="Pago" ${st === 'pago' ? 'selected' : ''}>Pago</option>
               </select>
             </td>
-            <td class="py-2.5 pr-3">
-              <select onchange="alterarBancoLinha('${item.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+            <td class="py-3 px-3">
+              <select onchange="alterarBancoLinha('${item.id}', this.value)" class="bg-[#090E1A] border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
                 <option value="" ${!item.banco ? 'selected' : ''}>-</option>
                 <option value="PAGBANK" ${item.banco === 'PAGBANK' ? 'selected' : ''}>PAGBANK</option>
                 <option value="SICREDI" ${item.banco === 'SICREDI' ? 'selected' : ''}>SICREDI</option>
@@ -1291,36 +1620,131 @@ function renderAll() {
                 <option value="PICPAY" ${item.banco === 'PICPAY' ? 'selected' : ''}>PICPAY</option>
               </select>
             </td>
-            <td class="py-2.5 pr-3">${item.comprovante_url ? `<button onclick="abrirDocumentoUrl('${item.comprovante_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded text-[11px] font-semibold">📎 Abrir</button>` : `<span class="text-slate-500">-</span>`}</td>
-            <td class="py-2.5"><button onclick="excluirItem('${item.id}')" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
+            <td class="py-3 px-3">${item.comprovante_url ? `<button onclick="abrirDocumentoUrl('${item.comprovante_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i> Abrir</button>` : `<span class="text-slate-500">-</span>`}</td>
+            <td class="py-3 px-4 text-right"><button onclick="excluirItem('${item.id}')" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
           </tr>`;
       }).join('');
 
+  // ================= DASHBOARD EXECUTIVO (SHIM.HTML) =================
   const totalGeral = dados.reduce((s, x) => s + x.valor, 0);
   const valRH = dados.filter(x => x.origem === 'Folha / RH' || regras[x.fornecedor] === 'Folha / RH').reduce((s, x) => s + x.valor, 0);
   const valFixo = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] === 'Custo Fixo').reduce((s, x) => s + x.valor, 0);
   const valCompras = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] !== 'Custo Fixo' && regras[x.fornecedor] !== 'Folha / RH').reduce((s, x) => s + x.valor, 0);
-  const valExtras = dados.filter(x => x.origem === 'Extras Forms').reduce((s, x) => s + x.valor, 0);
+  const extrasArr = dados.filter(x => x.origem === 'Extras Forms');
+  const valExtras = extrasArr.reduce((s, x) => s + x.valor, 0);
+
+  const pctCompras = totalGeral > 0 ? Math.round((valCompras / totalGeral) * 100) : 0;
+  const pctFixo = totalGeral > 0 ? Math.round((valFixo / totalGeral) * 100) : 0;
+  const pctRH = totalGeral > 0 ? Math.round((valRH / totalGeral) * 100) : 0;
+  const pctExtras = totalGeral > 0 ? Math.max(0, 100 - pctCompras - pctFixo - pctRH) : 0;
 
   document.getElementById('dash-total').textContent = formatBRL(totalGeral);
+  document.getElementById('dash-total-sub').textContent = `${dados.length} lançamentos`;
   document.getElementById('dash-fixo').textContent = formatBRL(valFixo);
-  document.getElementById('dash-fixo-pct').textContent = `${totalGeral ? ((valFixo / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-fixo-pct').textContent = `${pctFixo}%`;
   document.getElementById('dash-rh').textContent = formatBRL(valRH);
-  document.getElementById('dash-rh-pct').textContent = `${totalGeral ? ((valRH / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-rh-pct').textContent = `${pctRH}%`;
   document.getElementById('dash-var-compras').textContent = formatBRL(valCompras);
-  document.getElementById('dash-var-compras-pct').textContent = `${totalGeral ? ((valCompras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-var-compras-pct').textContent = `${pctCompras}%`;
   document.getElementById('dash-var-extras').textContent = formatBRL(valExtras);
-  document.getElementById('dash-var-extras-pct').textContent = `${totalGeral ? ((valExtras / totalGeral) * 100).toFixed(1) : 0}% do total`;
+  document.getElementById('dash-var-extras-pct').textContent = `${pctExtras}%`;
+  document.getElementById('dash-extras-sub').textContent = `${extrasArr.length} diárias`;
 
+  // Gráfico de Rosca SVG
+  document.getElementById('donut-compras').setAttribute('stroke-dasharray', `${pctCompras}, 100`);
+  document.getElementById('donut-compras').setAttribute('stroke-dashoffset', `0`);
+  document.getElementById('donut-fixo').setAttribute('stroke-dasharray', `${pctFixo}, 100`);
+  document.getElementById('donut-fixo').setAttribute('stroke-dashoffset', `-${pctCompras}`);
+  document.getElementById('donut-rh').setAttribute('stroke-dasharray', `${pctRH}, 100`);
+  document.getElementById('donut-rh').setAttribute('stroke-dashoffset', `-${pctCompras + pctFixo}`);
+  document.getElementById('donut-extras').setAttribute('stroke-dasharray', `${pctExtras}, 100`);
+  document.getElementById('donut-extras').setAttribute('stroke-dashoffset', `-${pctCompras + pctFixo + pctRH}`);
+
+  document.getElementById('donut-variavel-pct').textContent = `${pctCompras + pctExtras}%`;
+  document.getElementById('leg-compras').textContent = formatBRL(valCompras);
+  document.getElementById('leg-fixo').textContent = formatBRL(valFixo);
+  document.getElementById('leg-rh').textContent = formatBRL(valRH);
+  document.getElementById('leg-extras').textContent = formatBRL(valExtras);
+
+  document.getElementById('stack-compras').style.width = `${pctCompras}%`;
+  document.getElementById('stack-fixo').style.width = `${pctFixo}%`;
+  document.getElementById('stack-rh').style.width = `${pctRH}%`;
+  document.getElementById('stack-extras').style.width = `${pctExtras}%`;
+
+  // Extras por Setor com Barras de Progresso
   const setores = {};
-  dados.filter(x => x.origem === 'Extras Forms').forEach(x => { setores[x.setor] = (setores[x.setor] || 0) + x.valor; });
-  document.getElementById('dash-setores').innerHTML = Object.keys(setores).length === 0 ? '<p class="text-slate-500">Sem extras.</p>' : Object.entries(setores).map(([s, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${s}</span><span class="font-bold text-purple-300">${formatBRL(v)}</span></div>`).join('');
+  extrasArr.forEach(x => {
+    const s = x.setor || 'Outro';
+    setores[s] = (setores[s] || 0) + x.valor;
+  });
+  const maxSetor = Math.max(...Object.values(setores), 1);
+  document.getElementById('extras-sector-total').textContent = `Total: ${formatBRL(valExtras)}`;
+  document.getElementById('dash-setores').innerHTML = Object.keys(setores).length === 0
+    ? '<p class="text-xs text-slate-500">Sem extras no período.</p>'
+    : Object.entries(setores).sort((a, b) => b[1] - a[1]).map(([s, v]) => {
+        const w = Math.max(6, Math.round((v / maxSetor) * 100));
+        const share = valExtras > 0 ? Math.round((v / valExtras) * 100) : 0;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">${s}</span>
+              <span class="font-bold text-white tabular-nums">${formatBRL(v)} <span class="text-slate-400 font-normal">(${share}%)</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-[#090E1A] border border-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-indigo-400 rounded-full transition-all duration-500" style="width: ${w}%"></div>
+            </div>
+          </div>`;
+      }).join('');
 
+  // Ranking Top 5 Fornecedores
+  const supGroups = {};
+  dados.filter(x => x.origem === 'Notion').forEach(x => {
+    if (!supGroups[x.fornecedor]) supGroups[x.fornecedor] = { amount: 0, cat: regras[x.fornecedor] || 'Variável • Compras' };
+    supGroups[x.fornecedor].amount += x.valor;
+  });
+  const top5 = Object.entries(supGroups).sort((a, b) => b[1].amount - a[1].amount).slice(0, 5);
+  const maxSupVal = top5.length > 0 ? top5[0][1].amount : 1;
+  document.getElementById('top-suppliers-list').innerHTML = top5.length === 0
+    ? '<p class="text-xs text-slate-500">Nenhum fornecedor no período.</p>'
+    : top5.map(([name, info], idx) => {
+        const w = Math.max(6, Math.round((info.amount / maxSupVal) * 100));
+        const share = totalGeral > 0 ? ((info.amount / totalGeral) * 100).toFixed(1) : '0.0';
+        const isFixo = info.cat === 'Custo Fixo';
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded bg-[#090E1A] border border-slate-800 text-slate-400 font-bold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="font-semibold text-white truncate">${name}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 hidden sm:inline ${isFixo ? 'bg-sky-500/10 text-sky-400' : 'bg-emerald-500/10 text-emerald-400'}">${info.cat}</span>
+              </div>
+              <div class="shrink-0 ml-2 tabular-nums">
+                <span class="font-bold text-white">${formatBRL(info.amount)}</span>
+                <span class="text-[11px] text-slate-400 ml-1">(${share}%)</span>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-[#090E1A] border border-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${isFixo ? 'bg-sky-400' : 'bg-emerald-500'} rounded-full transition-all duration-500" style="width: ${w}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+  // Resumo de Saídas por Banco
   const bancos = {};
   pagos.forEach(x => { const b = x.banco || 'Sem Banco'; bancos[b] = (bancos[b] || 0) + x.valor; });
-  document.getElementById('dash-bancos').innerHTML = Object.keys(bancos).length === 0 ? '<p class="text-slate-500">Sem pagamentos.</p>' : Object.entries(bancos).map(([b, v]) => `<div class="flex justify-between p-2 rounded bg-slate-900"><span>${b}</span><span class="font-bold text-emerald-400">${formatBRL(v)}</span></div>`).join('');
+  document.getElementById('dash-bancos').innerHTML = Object.keys(bancos).length === 0
+    ? '<p class="text-xs text-slate-500">Sem pagamentos registrados.</p>'
+    : Object.entries(bancos).sort((a, b) => b[1] - a[1]).map(([b, v]) => `
+        <div class="bg-[#090E1A] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs font-bold">${b.charAt(0)}</div>
+            <span class="text-xs font-semibold text-white">${b}</span>
+          </div>
+          <span class="text-xs sm:text-sm font-extrabold text-emerald-400 tabular-nums">${formatBRL(v)}</span>
+        </div>`).join('');
 
   if (abaAtual === 'calendario') renderCalendario();
+  refreshIcons();
 }
 
 function copiarCodigoFin(id, cod) { navigator.clipboard.writeText(cod); codigosCopiados.add(id); renderAll(); }
@@ -1358,7 +1782,7 @@ async function processarComprovantesAutomatico(e) {
 
   for (let idx = 0; idx < files.length; idx++) {
     const file = files[idx];
-    btn.textContent = `⏳ Lendo ${idx + 1}/${files.length}...`;
+    btn.textContent = `Lendo ${idx + 1}/${files.length}...`;
     const publicUrl = await uploadArquivoStorage(file, 'comp_');
     let textoInterno = file.name;
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -1383,9 +1807,10 @@ async function processarComprovantesAutomatico(e) {
 
   localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
   await carregarDadosNuvem();
-  btn.disabled = false; btn.textContent = '📤 Enviar Comprovantes Pagos';
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="upload-cloud" class="w-5 h-5"></i> Enviar Comprovantes Pagos';
+  refreshIcons();
   e.target.value = '';
-  mostrarToastFin(baixadosAuto > 0 ? `✅ ${baixadosAuto} baixado(s) automaticamente!` : `📥 ${enviadosRevisao} enviado(s) para conferência.`);
+  mostrarToastFin(baixadosAuto > 0 ? `${baixadosAuto} baixado(s) automaticamente!` : `${enviadosRevisao} enviado(s) para conferência.`);
 }
 
 async function vincularManualAdmin(idx) {
@@ -1418,7 +1843,7 @@ async function abrirDocumentoUrl(url, titulo) {
     return;
   }
 
-  body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">⏳ Carregando documento PDF dentro do app...</div>`;
+  body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">Carregando documento PDF dentro do app...</div>`;
   try {
     const pdf = await pdfjsLib.getDocument(url).promise;
     body.innerHTML = '';
@@ -1442,7 +1867,6 @@ async function abrirDocumentoUrl(url, titulo) {
   }
 }
 
-// EXPORTAÇÃO AJUSTADA PARA O GESTOR WEB (GW)
 function exportarCSVGestorWeb() {
   if (!lancamentos.length) return alert('Sem dados.');
   const header = [
@@ -1481,6 +1905,7 @@ function exportarCSVGestorWeb() {
 }
 
 aplicarModoTela();
+refreshIcons();
 carregarDadosNuvem();
 </script>
 </body>
