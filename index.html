@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>FINTEG • Centro de Comando Financeiro | TeG Restaurante</title>
+<meta name="theme-color" content="#090E1A" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="FINTEG" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icon.png" />
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
+<!-- Google Fonts: Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<!-- Supabase & PDF.js -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'sans-serif'] },
+        colors: {
+          slate: {
+            850: '#151F32',
+            900: '#0F172A',
+            950: '#090E1A',
+          }
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #090E1A;
+    color: #F8FAFC;
+  }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .card {
+    background-color: #0F172A;
+    border: 1px solid #1E293B;
+    border-radius: 16px;
+  }
+  .btn-primary {
+    background-color: #10B981;
+    color: #052E16;
+    font-weight: 800;
+    transition: all 0.15s;
+  }
+  .btn-primary:hover { background-color: #34D399; }
+  .tab-active {
+    background-color: #10B981;
+    color: #052E16;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+  }
+  .tab-inactive {
+    background-color: transparent;
+    color: #94A3B8;
+  }
+  .tab-inactive:hover { color: #FFFFFF; }
+  .input-dark {
+    background-color: #090E1A;
+    border: 1px solid #334155;
+    color: #F1F5F9;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    width: 100%;
+  }
+  .input-dark:focus { outline: none; border-color: #10B981; }
+  .cal-day {
+    min-height: 82px;
+    border: 1px solid #1E293B;
+    border-radius: 12px;
+    padding: 6px;
+    background: #090E1A;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .cal-day:hover { border-color: #10B981; background: #132238; }
+  .cal-day-active { border-color: #10B981 !important; background: #0F2922 !important; }
+  .cal-day-empty { min-height: 82px; border-radius: 12px; background: transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #090E1A; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col pb-28 bg-[#090E1A] text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-950">
+
+<!-- HEADER ADMIN (ESTILO SHIM.HTML COM BLUR + LUCIDE) -->
+<header id="admin-header" class="sticky top-0 z-30 bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-800">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      
+      <!-- Brand + Badges -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-slate-950 shrink-0">
+            <i data-lucide="layers" class="w-5 h-5 stroke-[2.5]"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-xl tracking-tight text-white">FIN<span class="text-emerald-400">TEG</span> <span class="text-xs font-bold text-slate-400">ADM</span></span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">TeG Restaurante</span>
+              <span id="cloud-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Conectando...</span>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hidden sm:inline-flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3 h-3"></i> Roteador Boleto + DANFE
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Centro de Comando Financeiro • Auditoria & Conciliação</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="abrirModoFinanceiro()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Simular Financeiro
+        </button>
+        <select id="filterEmpresa" onchange="syncFilters('admin')" class="bg-[#090E1A] border border-slate-700 hover:border-slate-500 text-xs font-semibold rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="TODAS">Unidade: Todas</option>
+          <option value="TeG Matriz">TeG Matriz</option>
+          <option value="TeG Eventos">TeG Eventos</option>
+        </select>
+        <select id="filterMes" onchange="syncFilters('admin')" class="bg-[#090E1A] border border-slate-700 hover:border-slate-500 text-xs font-semibold rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-emerald-500">
+          <option value="TODOS">Competência: Todas</option>
+        </select>
+        <button onclick="carregarDadosNuvem()" class="bg-[#090E1A] hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i> Sincronizar
+        </button>
+        <button onclick="resetBase()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Zerar Base
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Pills (4 abas ADM) -->
+    <nav id="admin-nav" class="mt-3 flex bg-[#090E1A] p-1 rounded-xl border border-slate-800 overflow-x-auto gap-1">
+      <button id="tab-pagar" onclick="switchTab('pagar')" class="tab-active flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all whitespace-nowrap">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span>Visão Financeiro</span>
+        <span id="badge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums">0</span>
+      </button>
+      <button id="tab-operacao" onclick="switchTab('operacao')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        <span>Operação & Conciliação</span>
+        <span id="badge-novos" class="bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums">0</span>
+      </button>
+      <button id="tab-calendario" onclick="switchTab('calendario')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+        <span>Calendário (ADM)</span>
+      </button>
+      <button id="tab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <i data-lucide="pie-chart" class="w-4 h-4"></i>
+        <span>Dashboard Executivo</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<!-- HEADER + NAVEGAÇÃO EXCLUSIVA FINTEG FINANCEIRO -->
+<div id="financeiro-header-wrap" class="hidden max-w-xl mx-auto w-full px-4 pt-4 space-y-3">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20">
+        <i data-lucide="layers" class="w-4 h-4 stroke-[2.5]"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-extrabold text-white leading-tight">FIN<span class="text-emerald-400">TEG</span> Financeiro</h1>
+        <p class="text-[11px] text-slate-400">Pagamentos & Resumo Executivo</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="carregarDadosNuvem()" class="bg-[#0F172A] border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Atualizar
+      </button>
+      <button id="btn-s
