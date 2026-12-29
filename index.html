@@ -188,4 +188,1735 @@
       <button onclick="carregarDadosNuvem()" class="bg-[#0F172A] border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5">
         <i data-lucide="refresh-cw" class="w-3 h-3"></i> Atualizar
       </button>
-      <button id="btn-s
+      <button id="btn-sair-simulacao" onclick="sairModoFinanceiro()" class="hidden bg-[#0F172A] text-amber-300 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Voltar ADM</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2">
+    <select id="finFilterEmpresa" onchange="syncFilters('financeiro')" class="bg-[#0F172A] border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+      <option value="TODAS">Unidade: Todas</option>
+      <option value="TeG Matriz">TeG Matriz</option>
+      <option value="TeG Eventos">TeG Eventos</option>
+    </select>
+    <select id="finFilterMes" onchange="syncFilters('financeiro')" class="bg-[#0F172A] border border-slate-700 text-xs rounded-xl px-3 py-2 text-slate-200">
+      <option value="TODOS">Mês: Todos</option>
+    </select>
+  </div>
+
+  <div class="grid grid-cols-2 gap-1 bg-[#0F172A] p-1 rounded-xl border border-slate-800">
+    <button id="ftab-pagar" onclick="switchTab('pagar')" class="tab-active py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5">
+      <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Pagar Hoje <span id="fbadge-pagar" class="bg-black/25 px-2 py-0.5 rounded-full text-[11px] tabular-nums">0</span>
+    </button>
+    <button id="ftab-dashboard" onclick="switchTab('dashboard')" class="tab-inactive py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+      <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Dashboard
+    </button>
+  </div>
+</div>
+
+<!-- VIEW 1: VISÃO FINTEG FINANCEIRO (SOMENTE STATUS = AGENDADO) -->
+<main id="view-pagar" class="max-w-xl mx-auto w-full px-4 pt-5 space-y-5 flex-1">
+  <div class="card p-6 border-emerald-500/35 bg-gradient-to-br from-[#0F172A] to-[#0F2922] shadow-xl">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Total Agendado a Pagar</p>
+      <span id="fin-qtd-contas" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">0 contas</span>
+    </div>
+    <p id="kpi-total-hoje" class="text-4xl font-extrabold text-white mt-2 tracking-tight tabular-nums">R$ 0,00</p>
+    <p id="kpi-quitado-hoje" class="text-xs text-emerald-300/80 mt-2 tabular-nums">Já pago: R$ 0,00</p>
+  </div>
+
+  <div id="toast-fin" class="hidden p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-semibold flex items-center gap-2"></div>
+  <div id="lista-pagar-hoje" class="space-y-3.5"></div>
+
+  <div id="box-pagos-hoje" class="hidden card border-slate-800/90 overflow-hidden">
+    <button onclick="togglePagosHoje()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+      <div class="flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="titulo-pagos-hoje" class="text-xs font-bold text-slate-200">Pagos (0)</span>
+      </div>
+      <span id="seta-pagos-hoje" class="text-xs text-slate-400 font-bold">▼ Ver</span>
+    </button>
+    <div id="lista-pagos-hoje" class="hidden px-4 pb-4 space-y-2.5 border-t border-slate-800/70 pt-3"></div>
+  </div>
+
+  <div id="fin-footer-upload" class="fixed bottom-0 left-0 right-0 bg-[#090E1A]/95 backdrop-blur-md border-t border-slate-800 p-4 z-40">
+    <div class="max-w-xl mx-auto">
+      <input type="file" id="uploadComprovantes" multiple accept=".pdf,image/*" onchange="processarComprovantesAutomatico(event)" class="hidden" />
+      <button id="btn-upload-fin" onclick="document.getElementById('uploadComprovantes').click()" class="btn-primary w-full py-3.5 px-6 rounded-2xl text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+        <i data-lucide="upload-cloud" class="w-5 h-5"></i> Enviar Comprovantes Pagos
+      </button>
+    </div>
+  </div>
+</main>
+
+<!-- VIEW 2: OPERAÇÃO & CONCILIAÇÃO (EXCLUSIVO FINTEG ADM) -->
+<main id="view-operacao" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-6 hidden flex-1">
+  <!-- Comprovantes sem vínculo -->
+  <div id="box-pendentes-vinculo" class="hidden card p-5 border-amber-500/40 bg-amber-500/10 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i> Comprovantes Enviados Aguardando Vínculo Manual
+      </h3>
+      <span class="text-xs text-amber-200/80">Associe à conta correspondente:</span>
+    </div>
+    <div id="lista-pendentes-vinculo" class="space-y-2"></div>
+  </div>
+
+  <!-- Novo Lançamento -->
+  <div class="card p-5 border-emerald-500/25">
+    <div class="mb-4 flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-white">Novo Lançamento (Fornecedor, Folha/RH ou Extra)</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Somente itens com status <strong>Agendado</strong> aparecem na tela do <strong>FINTEG Financeiro</strong>. A <strong>Nota Fiscal (DANFE)</strong> fica armazenada exclusivamente aqui no ADM.</p>
+      </div>
+    </div>
+    <form onsubmit="adicionarManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Origem / Tipo</label>
+        <select id="man-origem" onchange="toggleSetorManual()" class="input-dark">
+          <option value="Notion">Fornecedor / Guia</option>
+          <option value="Folha / RH">Folha / RH (Salários, Rescisão, VT)</option>
+          <option value="Extras Forms">Extra / Freelancer</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Fornecedor / Colaborador *</label>
+        <input type="text" id="man-fornecedor" required placeholder="Ex: Folha 05º Dia, VT Equipe, Friboi" class="input-dark" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Empresa / Unidade</label>
+        <select id="man-empresa" class="input-dark">
+          <option value="TeG Matriz">TeG Matriz</option>
+          <option value="TeG Eventos">TeG Eventos</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Valor (R$) *</label>
+        <input type="text" id="man-valor" required placeholder="Ex: 450,00" class="input-dark" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Vencimento</label>
+        <input type="text" id="man-vencimento" placeholder="Ex: 07/12/2026" class="input-dark" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Competência</label>
+        <input type="text" id="man-competencia" value="12/2026" class="input-dark" />
+      </div>
+      <div id="wrap-man-classif">
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Classificação</label>
+        <select id="man-classif" class="input-dark">
+          <option value="Variável • Compras">Variável • Compras</option>
+          <option value="Custo Fixo">Custo Fixo</option>
+        </select>
+      </div>
+      <div id="wrap-man-rh" class="hidden">
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Tipo Folha / RH</label>
+        <select id="man-rh-tipo" class="input-dark">
+          <option value="Salário / Adiantamento">Salário / Adiantamento</option>
+          <option value="Rescisão / Férias">Rescisão / Férias</option>
+          <option value="VT / VR / Benefícios">VT / VR / Benefícios</option>
+          <option value="Encargos / FGTS / INSS">Encargos / FGTS / INSS</option>
+        </select>
+      </div>
+      <div id="wrap-man-setor" class="hidden">
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Praça / Setor</label>
+        <select id="man-setor" class="input-dark">
+          <option value="Cozinha">Cozinha</option>
+          <option value="Salão">Salão</option>
+          <option value="Louça ou Limpeza">Louça ou Limpeza</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Status Inicial</label>
+        <select id="man-status" class="input-dark">
+          <option value="Agendado">Agendado (Liberado p/ Financeiro)</option>
+          <option value="Novo">Novo (Retido no ADM)</option>
+          <option value="Pago">Pago</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Código de Barras ou PIX</label>
+        <input type="text" id="man-codigo" placeholder="Cole o código ou chave PIX" class="input-dark" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Boleto / Guia / Holerite (Opcional)</label>
+        <input type="file" id="man-boleto-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-slate-400 font-medium mb-1">Nota Fiscal / DANFE (Só ADM)</label>
+        <input type="file" id="man-nota-file" accept=".pdf,image/*" class="input-dark text-[11px]" />
+      </div>
+      <div class="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
+        <button type="submit" id="btn-salvar-manual" class="btn-primary py-2.5 px-6 rounded-xl text-xs flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Central de Importação & Roteamento -->
+  <div class="card p-5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-white">Central de Importação & Roteamento Automático</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Suba CSVs do Notion ou Extras e vincule <strong>Boletos/Prints</strong> e <strong>Notas Fiscais (DANFE)</strong> automaticamente.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-[#090E1A] border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkIgnorarPagos" checked class="accent-emerald-500" /> Ignorar "Pago"
+        </label>
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-[#090E1A] border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+          <input type="checkbox" id="chkApenasDezembro" class="accent-emerald-500" /> Apenas Dezembro
+        </label>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+      <input type="file" id="csvNotion" accept=".csv" onchange="importarCSVNotion(event)" class="hidden" />
+      <button onclick="document.getElementById('csvNotion').click()" class="bg-[#090E1A] hover:bg-slate-800 text-emerald-400 border border-emerald-500/40 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Importar CSV Notion
+      </button>
+
+      <input type="file" id="pastaBoletosNotion" multiple accept=".pdf,image/*" onchange="vincularPastaBoletosNotion(event)" class="hidden" />
+      <button id="btn-pasta-boletos" onclick="document.getElementById('pastaBoletosNotion').click()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+        <i data-lucide="folder-up" class="w-4 h-4"></i> Subir Boletos, Notas & Prints (PDF/JPG)
+      </button>
+
+      <input type="file" id="csvExtras" accept=".csv" onchange="importarCSVExtras(event)" class="hidden" />
+      <button onclick="document.getElementById('csvExtras').click()" class="bg-[#090E1A] hover:bg-slate-800 text-indigo-400 border border-indigo-500/40 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="user-plus" class="w-4 h-4"></i> Importar CSV Extras
+      </button>
+
+      <button onclick="exportarCSVGestorWeb()" class="btn-primary px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 ml-auto shadow-lg shadow-emerald-500/15">
+        <i data-lucide="download" class="w-4 h-4"></i> Exportar Fechamento GW (CSV)
+      </button>
+    </div>
+  </div>
+
+  <!-- Regras De-Para Memorizadas -->
+  <div class="card p-5">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-white">Regras De-Para (Memorização de Custos)</h2>
+          <p class="text-xs text-slate-400">Alterne fornecedores entre <strong>Custo Fixo</strong>, <strong>Folha / RH</strong> e <strong>Variável • Compras</strong>.</p>
+        </div>
+      </div>
+    </div>
+    <div id="lista-regras" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+  </div>
+
+  <!-- Tabela Geral de Lançamentos -->
+  <div class="card overflow-hidden">
+    <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-base font-bold text-white">Base Geral de Lançamentos</h2>
+          <span id="badge-contador-tabela" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#090E1A] text-emerald-400 border border-slate-700 tabular-nums">0 itens • R$ 0,00</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5">Mude o status para <strong>Agendado</strong> apenas nas linhas que o <strong>FINTEG Financeiro</strong> deve pagar.</p>
+      </div>
+      <button id="btn-liberar-novos" onclick="liberarTodosNovos()" class="hidden bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+        <i data-lucide="check-square" class="w-4 h-4"></i> Liberar Todos "Novo" (0)
+      </button>
+    </div>
+
+    <div class="p-4 bg-[#090E1A]/60 border-b border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+      <div class="lg:col-span-2 relative">
+        <input type="text" id="tbl-busca" oninput="renderAll()" placeholder="Buscar fornecedor, colaborador, valor..." class="input-dark" />
+      </div>
+      <div>
+        <input type="date" id="tbl-data" onchange="renderAll()" title="Filtrar por data exata de vencimento" class="input-dark" />
+      </div>
+      <div>
+        <select id="tbl-status" onchange="renderAll()" class="input-dark">
+          <option value="TODOS">Status: Todos</option>
+          <option value="Novo">Novo (Retido)</option>
+          <option value="Agendado">Agendado (Financeiro)</option>
+          <option value="Pago">Pago</option>
+          <option value="AGENDADO_COM_COMP">Agendado c/ Recibo</option>
+        </select>
+      </div>
+      <div>
+        <select id="tbl-origem" onchange="renderAll()" class="input-dark">
+          <option value="TODAS">Origem: Todas</option>
+          <option value="Notion">Notion (Fornecedores)</option>
+          <option value="Folha / RH">Folha / RH</option>
+          <option value="Extras Forms">Extras Forms</option>
+        </select>
+      </div>
+      <div>
+        <select id="tbl-anexo" onchange="renderAll()" class="input-dark">
+          <option value="TODOS">Anexos: Todos</option>
+          <option value="SEM_BOLETO">Sem Boleto</option>
+          <option value="COM_BOLETO">Com Boleto</option>
+          <option value="SEM_NOTA">Sem Nota Fiscal</option>
+          <option value="COM_NOTA">Com Nota Fiscal</option>
+          <option value="SEM_COMP">Sem Comprovante</option>
+          <option value="COM_COMP">Com Comprovante</option>
+        </select>
+      </div>
+      <div class="flex gap-1.5">
+        <select id="tbl-ordem" onchange="renderAll()" class="input-dark">
+          <option value="RECENTE">Ordem: Recentes</option>
+          <option value="VENC_ASC">Vencimento ↑</option>
+          <option value="VALOR_DESC">Maior Valor</option>
+          <option value="FORN_ASC">Nome (A-Z)</option>
+        </select>
+        <button onclick="limparFiltrosTabela()" title="Limpar filtros" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2.5 rounded-lg text-xs font-bold shrink-0">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-[#090E1A]/90 text-slate-400 uppercase text-[11px] border-b border-slate-800">
+          <tr>
+            <th class="py-3 px-4">Origem</th>
+            <th class="py-3 px-3">Fornecedor / Colaborador</th>
+            <th class="py-3 px-3">Vencimento</th>
+            <th class="py-3 px-3">Valor</th>
+            <th class="py-3 px-3">Boleto / Guia</th>
+            <th class="py-3 px-3">Nota Fiscal</th>
+            <th class="py-3 px-3">Status</th>
+            <th class="py-3 px-3">Banco</th>
+            <th class="py-3 px-3">Comprovante</th>
+            <th class="py-3 px-4 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-geral" class="divide-y divide-slate-800/70"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- VIEW 3: CALENDÁRIO DE VENCIMENTOS (EXCLUSIVO FINTEG ADM) -->
+<main id="view-calendario" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5 hidden flex-1">
+  <div class="card p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Calendário de Vencimentos & Conferência GW</h2>
+          <p class="text-xs text-slate-400">Visão mensal exclusiva do ADM para conferir o total de cada dia antes de bater com o GW.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="mudarMesCalendario(-1)" class="bg-[#090E1A] hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Ant.
+        </button>
+        <span id="cal-titulo-mes" class="text-sm font-extrabold text-emerald-400 min-w-[140px] text-center">Dezembro 2026</span>
+        <button onclick="mudarMesCalendario(1)" class="bg-[#090E1A] hover:bg-slate-800 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+          Próx. <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-400 uppercase">
+      <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+    </div>
+    <div id="cal-grid" class="grid grid-cols-7 gap-2"></div>
+  </div>
+
+  <div id="cal-detalhe-dia" class="card p-5 space-y-3 hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 id="cal-detalhe-titulo" class="text-base font-bold text-white">Lançamentos do dia</h3>
+      <span id="cal-detalhe-total" class="text-sm font-black text-emerald-400 tabular-nums">R$ 0,00</span>
+    </div>
+    <div id="cal-detalhe-lista" class="space-y-2 text-xs"></div>
+  </div>
+</main>
+
+<!-- VIEW 4: DASHBOARD EXECUTIVO (ESTILO SHIM.HTML COM GRÁFICO DE ROSCA + BARRAS) -->
+<main id="view-dashboard" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-6 hidden flex-1">
+
+  <!-- 5 KPI Cards com Ícones Lucide -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Desembolso Total</span>
+        <div class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <p id="dash-total" class="text-2xl font-extrabold text-white mt-2 tabular-nums">R$ 0,00</p>
+      <p id="dash-total-sub" class="text-xs text-slate-400 mt-1 tabular-nums">0 lançamentos</p>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Custo Fixo</span>
+        <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-fixo" class="text-xl font-extrabold text-sky-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-fixo-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Aluguel, energia, sistemas</p>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Folha / RH</span>
+        <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-rh" class="text-xl font-extrabold text-amber-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-rh-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Salários, VT, benefícios</p>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Variável • Compras</span>
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+          <i data-lucide="package" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-var-compras" class="text-xl font-extrabold text-emerald-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-var-compras-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 tabular-nums">0%</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-1">Insumos, carnes, bebidas</p>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-400">Variável • Extras</span>
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-2 mt-2">
+        <p id="dash-var-extras" class="text-xl font-extrabold text-indigo-400 tabular-nums">R$ 0,00</p>
+        <span id="dash-var-extras-pct" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 tabular-nums">0%</span>
+      </div>
+      <p id="dash-extras-sub" class="text-xs text-slate-400 mt-1 tabular-nums">0 diárias</p>
+    </div>
+  </div>
+
+  <!-- Charts Row 1: Rosca SVG + Extras por Setor -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-6 card p-6 flex flex-col justify-between">
+      <div>
+        <h3 class="text-base font-bold text-white">Distribuição de Custos</h3>
+        <p class="text-xs text-slate-400 mt-0.5">Proporção entre Compras, Fixo, Folha/RH e Extras</p>
+      </div>
+
+      <div class="my-6 flex flex-col sm:flex-row items-center justify-around gap-6">
+        <div class="relative w-44 h-44 shrink-0">
+          <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+            <path class="text-slate-800" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-compras" class="text-emerald-500 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-fixo" class="text-sky-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-rh" class="text-amber-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            <path id="donut-extras" class="text-indigo-400 transition-all duration-700" stroke-dasharray="0, 100" stroke-dashoffset="0" stroke-width="4.2" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-[10px] uppercase tracking-wider text-slate-400">Variável</span>
+            <span id="donut-variavel-pct" class="text-xl font-extrabold text-white tabular-nums">0%</span>
+          </div>
+        </div>
+
+        <div class="w-full space-y-2">
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="text-xs text-slate-300">Variável • Compras</span></div>
+            <span id="leg-compras" class="text-xs font-bold text-emerald-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span><span class="text-xs text-slate-300">Custo Fixo</span></div>
+            <span id="leg-fixo" class="text-xs font-bold text-sky-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span class="text-xs text-slate-300">Folha / RH</span></div>
+            <span id="leg-rh" class="text-xs font-bold text-amber-400 tabular-nums">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between bg-[#090E1A] border border-slate-800 px-3 py-2.5 rounded-xl">
+            <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span><span class="text-xs text-slate-300">Variável • Extras</span></div>
+            <span id="leg-extras" class="text-xs font-bold text-indigo-400 tabular-nums">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+        <div id="stack-compras" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-fixo" class="bg-sky-400 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-rh" class="bg-amber-400 h-full transition-all duration-500" style="width: 0%"></div>
+        <div id="stack-extras" class="bg-indigo-400 h-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-6 card p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Extras por Praça / Setor</h3>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">Extras Forms</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">Distribuição das diárias por área operacional</p>
+      </div>
+      <div id="dash-setores" class="space-y-4 my-6"></div>
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span>Consolidado do período</span>
+        <span id="extras-sector-total" class="font-bold text-indigo-400 tabular-nums">Total: R$ 0,00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2: Ranking Fornecedores + Bancos -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-7 card p-6">
+      <h3 class="text-base font-bold text-white">Ranking dos Maiores Fornecedores</h3>
+      <p class="text-xs text-slate-400 mt-0.5 mb-4">Top 5 fornecedores de maior peso no desembolso do período</p>
+      <div id="top-suppliers-list" class="space-y-3.5"></div>
+    </div>
+
+    <div class="lg:col-span-5 card p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">Resumo de Saídas por Banco</h3>
+          <i data-lucide="landmark" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5 mb-4">Batimento rápido de extrato para conciliação no GW</p>
+        <div id="dash-bancos" class="space-y-2.5"></div>
+      </div>
+      <div class="mt-5 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+        <span>Considera apenas lançamentos com status <strong>Pago</strong>.</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL PREVIEW INTERNO -->
+<div id="modal-preview" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center p-3 sm:p-4 z-50">
+  <div class="card max-w-3xl w-full p-4 space-y-3 border-slate-700 flex flex-col max-h-[90vh]">
+    <div class="flex items-center justify-between shrink-0">
+      <h3 id="modal-preview-titulo" class="text-sm font-bold text-white truncate pr-4">Documento</h3>
+      <button onclick="fecharModalDocumento()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg font-bold text-xs flex items-center gap-1">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i> Fechar
+      </button>
+    </div>
+    <div id="modal-preview-body" class="bg-slate-950 rounded-xl overflow-y-auto flex flex-col items-center p-2 min-h-[260px] flex-1 space-y-3"></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-8">
+  FINTEG • Centro de Comando Financeiro • TeG Restaurante
+</footer>
+
+<script>
+const SENHA_ZERAR_BASE = 'TEG2026';
+
+const SUPABASE_URL = 'https://eaikiosdgdrdtfjsnbcn.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' +
+  'eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhaWtpb3NkZ2RyZHRmanNuYmNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTMxMjIsImV4cCI6MjExMjA4OTEyMn0.' +
+  'tFFdLuoKkYM6TmVs2re7LL72_0S6RduASa3FkpKuIZw';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+let lancamentos = [];
+let regras = {};
+let codigosCopiados = new Set();
+let comprovantesSemVinculo = JSON.parse(localStorage.getItem('finteg_sem_vinculo') || '[]');
+
+const paramModo = new URLSearchParams(window.location.search).get('modo');
+let modoFinanceiroAtivo = (paramModo === 'financeiro' || paramModo === 'joao');
+let pagosHojeAberto = false;
+let abaAtual = 'pagar';
+
+let calAno = 2026;
+let calMes = 11;
+let calDiaSelecionado = '';
+
+function refreshIcons() {
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function limparFiltrosTabela() {
+  document.getElementById('tbl-busca').value = '';
+  document.getElementById('tbl-data').value = '';
+  document.getElementById('tbl-status').value = 'TODOS';
+  document.getElementById('tbl-origem').value = 'TODAS';
+  document.getElementById('tbl-anexo').value = 'TODOS';
+  document.getElementById('tbl-ordem').value = 'RECENTE';
+  renderAll();
+}
+
+function normalizarDataParaISO(str) {
+  const s = String(str || '').trim().toLowerCase();
+  if (!s || s === '-' || s === 'hoje') return '';
+
+  const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+
+  const mBr = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (mBr) {
+    const ano = mBr[3].length === 2 ? '20' + mBr[3] : mBr[3];
+    return `${ano}-${mBr[2].padStart(2, '0')}-${mBr[1].padStart(2, '0')}`;
+  }
+
+  const meses = {
+    janeiro: '01', fevereiro: '02', marco: '03', abril: '04', maio: '05', junho: '06',
+    julho: '07', agosto: '08', setembro: '09', outubro: '10', novembro: '11', dezembro: '12'
+  };
+  const mExt = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/(\d{1,2})\s+de\s+([a-z]+)(?:\s+de\s+(\d{4}))?/);
+  if (mExt && meses[mExt[2]]) {
+    const ano = mExt[3] || '2026';
+    return `${ano}-${meses[mExt[2]]}-${mExt[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function formatarDataExibicaoBR(raw) {
+  const iso = normalizarDataParaISO(raw);
+  if (iso) {
+    const [a, m, d] = iso.split('-');
+    return `${d}/${m}/${a}`;
+  }
+  return String(raw || '').trim();
+}
+
+function extrairTimestampVencimento(vencStr) {
+  const iso = normalizarDataParaISO(vencStr);
+  if (iso) {
+    const [a, m, d] = iso.split('-').map(Number);
+    return new Date(a, m - 1, d).getTime();
+  }
+  if (String(vencStr || '').toLowerCase().trim() === 'hoje') return Date.now();
+  return 9999999999999;
+}
+
+function mudarMesCalendario(delta) {
+  calMes += delta;
+  if (calMes < 0) { calMes = 11; calAno--; }
+  if (calMes > 11) { calMes = 0; calAno++; }
+  calDiaSelecionado = '';
+  renderCalendario();
+}
+
+function selecionarDiaCalendario(isoKey) {
+  calDiaSelecionado = isoKey;
+  renderCalendario();
+}
+
+function renderCalendario() {
+  const nomesMes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const elTitulo = document.getElementById('cal-titulo-mes');
+  const grid = document.getElementById('cal-grid');
+  if (!elTitulo || !grid) return;
+
+  elTitulo.textContent = `${nomesMes[calMes]} ${calAno}`;
+
+  const emp = document.getElementById('filterEmpresa').value;
+  const dadosEmp = lancamentos.filter(item => emp === 'TODAS' || item.empresa === emp);
+
+  const mapaDias = {};
+  dadosEmp.forEach(item => {
+    const key = normalizarDataParaISO(item.vencimento);
+    if (!key) return;
+    if (!mapaDias[key]) mapaDias[key] = [];
+    mapaDias[key].push(item);
+  });
+
+  const primeiroDiaSemana = new Date(calAno, calMes, 1).getDay();
+  const totalDiasMes = new Date(calAno, calMes + 1, 0).getDate();
+
+  let html = '';
+  for (let i = 0; i < primeiroDiaSemana; i++) {
+    html += `<div class="cal-day-empty"></div>`;
+  }
+  for (let d = 1; d <= totalDiasMes; d++) {
+    const iso = `${calAno}-${String(calMes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const itens = mapaDias[iso] || [];
+    const total = itens.reduce((s, x) => s + x.valor, 0);
+    const ativo = (calDiaSelecionado === iso) ? 'cal-day-active' : '';
+    const qtdAgendado = itens.filter(x => x.status.toLowerCase() === 'agendado').length;
+    html += `
+      <div onclick="selecionarDiaCalendario('${iso}')" class="cal-day ${ativo} flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold ${itens.length ? 'text-white' : 'text-slate-500'}">${d}</span>
+          ${itens.length ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">${itens.length}</span>` : ''}
+        </div>
+        ${itens.length ? `
+          <div class="mt-1 space-y-0.5">
+            <div class="text-[11px] font-black text-emerald-400 truncate tabular-nums">${formatBRL(total)}</div>
+            ${qtdAgendado > 0 ? `<div class="text-[9px] text-sky-300 font-semibold">${qtdAgendado} agend.</div>` : `<div class="text-[9px] text-slate-500">Pago/Novo</div>`}
+          </div>` : ''}
+      </div>`;
+  }
+  grid.innerHTML = html;
+
+  const boxDet = document.getElementById('cal-detalhe-dia');
+  const listaDet = document.getElementById('cal-detalhe-lista');
+  if (calDiaSelecionado && mapaDias[calDiaSelecionado]) {
+    const itensDia = mapaDias[calDiaSelecionado];
+    const [a, m, d] = calDiaSelecionado.split('-');
+    boxDet.classList.remove('hidden');
+    document.getElementById('cal-detalhe-titulo').textContent = `Vencimentos em ${d}/${m}/${a} (${itensDia.length} ${itensDia.length === 1 ? 'conta' : 'contas'})`;
+    document.getElementById('cal-detalhe-total').textContent = formatBRL(itensDia.reduce((s, x) => s + x.valor, 0));
+    listaDet.innerHTML = itensDia.map(item => `
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-bold text-white">${item.fornecedor}</span>
+          <span class="text-[11px] text-slate-400 ml-2">${item.origem} • ${item.status}</span>
+        </div>
+        <span class="font-black text-emerald-400 tabular-nums">${formatBRL(item.valor)}</span>
+      </div>`).join('');
+  } else {
+    boxDet.classList.add('hidden');
+  }
+}
+
+function carregarOCRScript() {
+  return new Promise((resolve) => {
+    if (window.Tesseract) return resolve(true);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+}
+
+async function lerTextoImagemOCR(file) {
+  try {
+    const ok = await carregarOCRScript();
+    if (!ok || !window.Tesseract) return '';
+    const res = await Tesseract.recognize(file, 'por');
+    return res?.data?.text || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+function togglePagosHoje() {
+  pagosHojeAberto = !pagosHojeAberto;
+  document.getElementById('lista-pagos-hoje').classList.toggle('hidden', !pagosHojeAberto);
+  document.getElementById('seta-pagos-hoje').textContent = pagosHojeAberto ? '▲ Ocultar' : '▼ Ver';
+}
+
+function syncFilters(origem) {
+  if (origem === 'financeiro') {
+    document.getElementById('filterEmpresa').value = document.getElementById('finFilterEmpresa').value;
+    document.getElementById('filterMes').value = document.getElementById('finFilterMes').value;
+  } else {
+    document.getElementById('finFilterEmpresa').value = document.getElementById('filterEmpresa').value;
+    document.getElementById('finFilterMes').value = document.getElementById('filterMes').value;
+  }
+  renderAll();
+}
+
+function aplicarModoTela() {
+  const isFin = modoFinanceiroAtivo;
+  document.getElementById('admin-header').classList.toggle('hidden', isFin);
+  document.getElementById('financeiro-header-wrap').classList.toggle('hidden', !isFin);
+
+  const veioPorParametro = (paramModo === 'financeiro' || paramModo === 'joao');
+  document.getElementById('btn-sair-simulacao').classList.toggle('hidden', !isFin || veioPorParametro);
+
+  if (isFin && (abaAtual === 'operacao' || abaAtual === 'calendario')) {
+    switchTab('pagar');
+  } else {
+    switchTab(abaAtual);
+  }
+}
+
+function abrirModoFinanceiro() { modoFinanceiroAtivo = true; aplicarModoTela(); }
+function sairModoFinanceiro() { modoFinanceiroAtivo = false; aplicarModoTela(); }
+
+function setCloudStatus(ok, msg) {
+  const el = document.getElementById('cloud-status');
+  if (!el) return;
+  el.className = ok
+    ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+    : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+  el.textContent = msg || (ok ? 'Nuvem Conectada' : 'Erro');
+}
+
+function mostrarToastFin(msg) {
+  const t = document.getElementById('toast-fin');
+  t.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+  t.classList.remove('hidden');
+  refreshIcons();
+  setTimeout(() => t.classList.add('hidden'), 6000);
+}
+
+async function carregarDadosNuvem() {
+  try {
+    setCloudStatus(true, 'Sincronizando...');
+    const [resLanc, resRegras] = await Promise.all([
+      db.from('lancamentos').select('*').order('created_at', { ascending: false }),
+      db.from('regras_fornecedores').select('*')
+    ]);
+    if (resLanc.error) { setCloudStatus(false, resLanc.error.message); return; }
+    lancamentos = (resLanc.data || []).map(row => ({
+      ...row,
+      status: String(row.status || 'Novo').trim(),
+      valor: Number(row.valor || 0),
+      nota_url: row.nota_url || ''
+    }));
+    regras = {};
+    (resRegras.data || []).forEach(r => { regras[r.fornecedor] = r.classificacao; });
+    setCloudStatus(true, 'Nuvem Conectada');
+    renderAll();
+  } catch (err) {
+    setCloudStatus(false, err.message);
+  }
+}
+
+async function resetBase() {
+  const senhaDigitada = prompt('AÇÃO CRÍTICA: Isso apagará TODOS os lançamentos e regras da nuvem.\n\nDigite a senha de segurança para confirmar:');
+  if (senhaDigitada === null) return;
+  if (senhaDigitada.trim() !== SENHA_ZERAR_BASE) {
+    alert('Senha incorreta! A base de dados está protegida e nada foi apagado.');
+    return;
+  }
+  if (!confirm('Senha confirmada. Tem certeza absoluta que deseja zerar toda a base agora?')) return;
+
+  setCloudStatus(true, 'Limpando...');
+  await db.from('lancamentos').delete().neq('id', '0');
+  await db.from('regras_fornecedores').delete().neq('fornecedor', '0');
+  comprovantesSemVinculo = [];
+  localStorage.setItem('finteg_sem_vinculo', '[]');
+  await carregarDadosNuvem();
+}
+
+function switchTab(tab) {
+  if (modoFinanceiroAtivo && (tab === 'operacao' || tab === 'calendario')) tab = 'pagar';
+  abaAtual = tab;
+
+  ['pagar', 'operacao', 'calendario', 'dashboard'].forEach(t => {
+    const viewEl = document.getElementById('view-' + t);
+    if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('tab-' + t);
+    if (btn) btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' flex-1 flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-all whitespace-nowrap';
+  });
+
+  ['pagar', 'dashboard'].forEach(t => {
+    const fbtn = document.getElementById('ftab-' + t);
+    if (fbtn) fbtn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' py-2 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5';
+  });
+
+  if (tab === 'calendario') renderCalendario();
+  refreshIcons();
+}
+
+function toggleSetorManual() {
+  const orig = document.getElementById('man-origem').value;
+  const isExtra = orig === 'Extras Forms';
+  const isRH = orig === 'Folha / RH';
+  document.getElementById('wrap-man-setor').classList.toggle('hidden', !isExtra);
+  document.getElementById('wrap-man-rh').classList.toggle('hidden', !isRH);
+  document.getElementById('wrap-man-classif').classList.toggle('hidden', isExtra || isRH);
+}
+
+async function uploadArquivoStorage(file, prefixo = '') {
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `${prefixo}${Date.now()}_${cleanName}`;
+  const { error } = await db.storage.from('comprovantes').upload(path, file, { upsert: true });
+  if (error) return '';
+  const { data } = db.storage.from('comprovantes').getPublicUrl(path);
+  return data.publicUrl;
+}
+
+function ehNotaFiscalNoTexto(texto) {
+  const t = texto.toLowerCase();
+  const sinaisDanfe = ['danfe', 'documento auxiliar da nota fiscal', 'nota fiscal eletrônica', 'nota fiscal eletronica', 'chave de acesso', 'natureza da operação', 'natureza da operacao', 'protocolo de autorização', 'base de cálculo do icms'];
+  const temSinalDanfe = sinaisDanfe.some(s => t.includes(s));
+  const temPagamento = t.includes('linha digitável') || t.includes('linha digitavel') || t.includes('ficha de compensação') || t.includes('pix copia e cola');
+  return temSinalDanfe && !temPagamento;
+}
+
+function extrairValoresAvancado(texto) {
+  const valores = new Set();
+  const matches = texto.match(/\d{1,3}(?:[.\s]\d{3})*[,.]\d{2}/g) || [];
+  matches.forEach(m => {
+    const limpo = m.replace(/\s/g, '');
+    let num = 0;
+    if (limpo.includes(',') && limpo.includes('.')) num = parseFloat(limpo.replace(/\./g, '').replace(',', '.'));
+    else if (limpo.includes(',')) num = parseFloat(limpo.replace(',', '.'));
+    else num = parseFloat(limpo);
+    if (num > 0 && num < 500000) valores.add(Number(num.toFixed(2)));
+  });
+
+  const blocos14 = texto.match(/\b\d{14}\b/g) || [];
+  blocos14.forEach(b => {
+    const centavos = parseInt(b.slice(4), 10);
+    if (centavos > 0 && centavos < 50000000) valores.add(Number((centavos / 100).toFixed(2)));
+  });
+  return Array.from(valores);
+}
+
+function vencimentoBateComTexto(vencimentoConta, textoDoc) {
+  const v = String(vencimentoConta || '').toLowerCase().trim();
+  const t = textoDoc.toLowerCase();
+  if (!v || v === '-' || v === 'hoje') return false;
+  const iso = normalizarDataParaISO(v);
+  if (iso) {
+    const [, mes, dia] = iso.split('-');
+    if (t.includes(`${dia}/${mes}`) || t.includes(`${dia}-${mes}`) || t.includes(`${dia}.${mes}`)) return true;
+  }
+  return false;
+}
+
+function fornecedorBateComTexto(nomeFornecedor, textoBuscaNormalizado) {
+  const fornFull = normalizarTextoBusca(nomeFornecedor);
+  if (fornFull.length >= 6 && textoBuscaNormalizado.includes(fornFull)) return true;
+  const stop = ['ltda', 'eireli', 'distribuidora', 'distribuidor', 'comercio', 'produtos', 'alimentos', 'industria', 'vendas', 'negocios', 'silva', 'santos', 'oliveira', 'souza', 'pereira', 'costa', 'carvalho', 'almeida', 'ferreira'];
+  const palavras = nomeFornecedor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(p => p.length >= 4 && !stop.includes(p));
+  if (palavras.length >= 2) return textoBuscaNormalizado.includes(normalizarTextoBusca(palavras[0])) && textoBuscaNormalizado.includes(normalizarTextoBusca(palavras[1]));
+  if (palavras.length === 1) { const p1 = normalizarTextoBusca(palavras[0]); return p1.length >= 6 && textoBuscaNormalizado.includes(p1); }
+  return false;
+}
+
+async function adicionarManual(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-salvar-manual');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  const origem = document.getElementById('man-origem').value;
+  const fornecedor = document.getElementById('man-fornecedor').value.trim();
+  const empresa = document.getElementById('man-empresa').value;
+  const valor = parseBRL(document.getElementById('man-valor').value);
+  const vencimento = document.getElementById('man-vencimento').value.trim() || 'Hoje';
+  const competencia = document.getElementById('man-competencia').value.trim() || '12/2026';
+  const status = document.getElementById('man-status').value;
+  const codigo = document.getElementById('man-codigo').value.trim();
+  const classif = document.getElementById('man-classif').value;
+  const setor = document.getElementById('man-setor').value;
+  const rhTipo = document.getElementById('man-rh-tipo').value;
+  const boletoFile = document.getElementById('man-boleto-file').files[0];
+  const notaFile = document.getElementById('man-nota-file').files[0];
+
+  if (!fornecedor || !valor) {
+    btn.disabled = false; btn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento'; refreshIcons();
+    return alert('Preencha o nome e um valor válido.');
+  }
+
+  let boletoUrl = boletoFile ? await uploadArquivoStorage(boletoFile, 'boleto_') : '';
+  let notaUrl = notaFile ? await uploadArquivoStorage(notaFile, 'nota_') : '';
+  if (origem === 'Notion') await db.from('regras_fornecedores').upsert({ fornecedor, classificacao: classif });
+  if (origem === 'Folha / RH') await db.from('regras_fornecedores').upsert({ fornecedor, classificacao: 'Folha / RH' });
+
+  const setorFinal = origem === 'Extras Forms' ? setor : (origem === 'Folha / RH' ? rhTipo : '-');
+  const payload = {
+    id: (origem === 'Folha / RH' ? 'RH-' : 'M-') + Date.now(), origem, fornecedor, empresa, vencimento, competencia, valor, status, codigo,
+    setor: setorFinal, banco: '', comprovante: '', comprovante_url: '', boleto_url: boletoUrl, nota_url: notaUrl
+  };
+
+  const { error } = await db.from('lancamentos').insert(payload);
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Salvar Lançamento'; refreshIcons();
+  if (error) return alert('Erro: ' + error.message);
+
+  document.getElementById('man-fornecedor').value = '';
+  document.getElementById('man-valor').value = '';
+  document.getElementById('man-codigo').value = '';
+  document.getElementById('man-boleto-file').value = '';
+  document.getElementById('man-nota-file').value = '';
+  await carregarDadosNuvem();
+}
+
+async function anexarBoletoLinha(id, event) {
+  const file = event.target.files[0]; if (!file) return;
+  setCloudStatus(true, 'Subindo boleto...');
+  const url = await uploadArquivoStorage(file, 'boleto_');
+  if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', id); await carregarDadosNuvem(); }
+}
+async function removerBoletoLinha(id) {
+  if (!confirm('Remover o boleto anexado desta linha?')) return;
+  await db.from('lancamentos').update({ boleto_url: '' }).eq('id', id);
+  await carregarDadosNuvem();
+}
+async function anexarNotaLinha(id, event) {
+  const file = event.target.files[0]; if (!file) return;
+  setCloudStatus(true, 'Subindo Nota Fiscal...');
+  const url = await uploadArquivoStorage(file, 'nota_');
+  if (url) { await db.from('lancamentos').update({ nota_url: url }).eq('id', id); await carregarDadosNuvem(); }
+}
+async function removerNotaLinha(id) {
+  if (!confirm('Remover a Nota Fiscal anexada desta linha?')) return;
+  await db.from('lancamentos').update({ nota_url: '' }).eq('id', id);
+  await carregarDadosNuvem();
+}
+async function liberarTodosNovos() {
+  const novos = getFiltered().filter(d => d.status.toLowerCase() === 'novo');
+  if (!novos.length || !confirm(`Liberar TODOS os ${novos.length} lançamento(s) "Novo" para "Agendado" (FINTEG Financeiro)?`)) return;
+  await db.from('lancamentos').update({ status: 'Agendado' }).in('id', novos.map(n => n.id));
+  await carregarDadosNuvem();
+}
+
+function normalizarTextoBusca(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+async function vincularPastaBoletosNotion(e) {
+  const files = Array.from(e.target.files).filter(f => /\.(pdf|png|jpg|jpeg|webp)$/i.test(f.name));
+  if (!files.length) return alert('Nenhum PDF ou imagem encontrado.');
+  const btn = document.getElementById('btn-pasta-boletos');
+  btn.disabled = true;
+  const semBoleto = lancamentos.filter(l => !l.boleto_url);
+  const semNota = lancamentos.filter(l => !l.nota_url);
+  let boletosVinculados = 0, notasVinculadas = 0, naoEncontrados = [];
+
+  for (let idx = 0; idx < files.length; idx++) {
+    const file = files[idx];
+    const nomeLower = file.name.toLowerCase();
+    const isPdf = file.type === 'application/pdf' || nomeLower.endsWith('.pdf');
+    let textoBruto = decodeURIComponent(file.name);
+    if (isPdf) { btn.textContent = `Lendo PDF ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoPDF(file); }
+    else { btn.textContent = `OCR JPG ${idx + 1}/${files.length}...`; textoBruto += ' ' + await lerTextoImagemOCR(file); }
+
+    const ehNota = /\b(nf|nfe|danfe|nota)\b/.test(nomeLower) || ehNotaFiscalNoTexto(textoBruto);
+    const valoresDoc = extrairValoresAvancado(textoBruto);
+    const textoBusca = normalizarTextoBusca(textoBruto);
+
+    if (ehNota) {
+      let candValorNota = semNota.filter(l => !l._notaMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+      let matchNota = candValorNota.length === 1 ? candValorNota[0] : (candValorNota.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) || candValorNota[0] || semNota.find(l => !l._notaMatched && fornecedorBateComTexto(l.fornecedor, textoBusca)));
+      if (matchNota) {
+        matchNota._notaMatched = true;
+        const url = await uploadArquivoStorage(file, 'nota_');
+        if (url) { await db.from('lancamentos').update({ nota_url: url }).eq('id', matchNota.id); notasVinculadas++; }
+      } else naoEncontrados.push(`[NOTA] ${file.name}`);
+    } else {
+      let candValor = semBoleto.filter(l => !l._boletoMatched && valoresDoc.some(v => Math.abs(v - l.valor) <= 0.05));
+      let matchBoleto = candValor.length === 1 ? candValor[0] : (candValor.find(l => vencimentoBateComTexto(l.vencimento, textoBruto)) || candValor.find(l => fornecedorBateComTexto(l.fornecedor, textoBusca)) || null);
+      if (matchBoleto) {
+        matchBoleto._boletoMatched = true;
+        const url = await uploadArquivoStorage(file, 'boleto_');
+        if (url) { await db.from('lancamentos').update({ boleto_url: url }).eq('id', matchBoleto.id); boletosVinculados++; }
+      } else naoEncontrados.push(`[BOLETO] ${file.name}`);
+    }
+  }
+  await carregarDadosNuvem();
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="folder-up" class="w-4 h-4"></i> Subir Boletos, Notas & Prints (PDF/JPG)';
+  refreshIcons();
+  e.target.value = '';
+  alert(`Concluído!\n• ${boletosVinculados} Boleto(s)\n• ${notasVinculadas} Nota(s) Fiscal(is)${naoEncontrados.length ? '\n• Não vinculados: ' + naoEncontrados.length : ''}`);
+}
+
+async function alterarStatus(id, novoStatus) { await db.from('lancamentos').update({ status: novoStatus }).eq('id', id); await carregarDadosNuvem(); }
+async function alterarBancoLinha(id, novoBanco) { await db.from('lancamentos').update({ banco: novoBanco }).eq('id', id); await carregarDadosNuvem(); }
+async function excluirItem(id) { if (confirm('Excluir este lançamento?')) { await db.from('lancamentos').delete().eq('id', id); await carregarDadosNuvem(); } }
+
+function formatBRL(val) { return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function parseBRL(str) {
+  if (typeof str === 'number') return str;
+  if (!str) return 0;
+  const s = String(str).replace(/[R$\s]/g, '').trim();
+  if (s.includes(',') && s.includes('.')) return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+  if (s.includes(',')) return parseFloat(s.replace(',', '.')) || 0;
+  return parseFloat(s) || 0;
+}
+
+function parseFullCSV(text) {
+  const cleanText = text.replace(/^\uFEFF/, '');
+  const firstLine = cleanText.split(/\r?\n/)[0] || '';
+  const sep = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+  const rows = []; let row = [], cur = '', inQuotes = false;
+  for (let i = 0; i < cleanText.length; i++) {
+    const ch = cleanText[i], next = cleanText[i + 1];
+    if (ch === '"') { if (inQuotes && next === '"') { cur += '"'; i++; } else inQuotes = !inQuotes; }
+    else if (ch === sep && !inQuotes) { row.push(cur.trim()); cur = ''; }
+    else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) { if (ch === '\r') i++; row.push(cur.trim()); if (row.some(c => c !== '')) rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur !== '' || row.length > 0) { row.push(cur.trim()); if (row.some(c => c !== '')) rows.push(row); }
+  return rows;
+}
+
+function normalizarStatusNotion(raw) {
+  const s = String(raw || '').toLowerCase();
+  if (s.includes('pago')) return 'Pago';
+  if (s.includes('agendado')) return 'Agendado';
+  return 'Novo';
+}
+
+function ehDezembro(...campos) {
+  return campos.some(val => { const s = String(val || '').toLowerCase(); return s.includes('dez') || s.includes('/12/') || s.includes('-12-') || s.includes('12/2026') || s === '12'; });
+}
+
+function jaExisteNaBase(fornecedor, valor, vencimento, idUnico = '') {
+  if (idUnico && lancamentos.some(l => l.id === idUnico)) return true;
+  const fNorm = normalizarTextoBusca(fornecedor);
+  const vIso = normalizarDataParaISO(vencimento) || String(vencimento || '').trim();
+  return lancamentos.some(l => {
+    const lIso = normalizarDataParaISO(l.vencimento) || String(l.vencimento || '').trim();
+    return normalizarTextoBusca(l.fornecedor) === fNorm && Math.abs(l.valor - valor) < 0.01 && lIso === vIso;
+  });
+}
+
+function importarCSVNotion(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const ignorarPagos = document.getElementById('chkIgnorarPagos').checked;
+  const apenasDezembro = document.getElementById('chkApenasDezembro').checked;
+  const reader = new FileReader();
+  reader.onload = async function(evt) {
+    const rows = parseFullCSV(evt.target.result);
+    if (rows.length < 2) return alert('Arquivo CSV vazio.');
+    const headers = rows[0].map(h => h.toLowerCase().trim());
+    const idxForn = headers.findIndex(h => h === 'fornecedor' || h.includes('fornecedor'));
+    const idxEmp = headers.findIndex(h => h === 'empresa' || h.includes('empresa'));
+    const idxVenc = headers.findIndex(h => h === 'vencimento' || h.includes('vencimento'));
+    const idxVal = headers.findIndex(h => h === 'valor' || h.includes('valor'));
+    const idxStat = headers.findIndex(h => h === 'status' || h.includes('status'));
+    const idxCod = headers.findIndex(h => h.includes('barra') || h.includes('pix') || h.includes('código') || h.includes('codigo'));
+    const idxComp = headers.findIndex(h => h.includes('compet') || h.includes('mês') || h.includes('mes'));
+    const idxBoleto = headers.findIndex(h => h.includes('boleto') || h.includes('anexo') || h.includes('arquivo') || h.includes('pdf'));
+
+    const novosRegistros = [], novasRegras = {};
+    let ignorados = 0, duplicados = 0;
+
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const fornecedor = (cols[idxForn] || '').replace(/\s+/g, ' ').trim();
+      const valor = parseBRL(cols[idxVal]);
+      if (!fornecedor && !valor) continue;
+      const statusNorm = normalizarStatusNotion(cols[idxStat]);
+      const venc = formatarDataExibicaoBR(cols[idxVenc] || '-');
+      const comp = cols[idxComp] || '';
+      if (ignorarPagos && statusNorm === 'Pago') { ignorados++; continue; }
+      if (apenasDezembro && !ehDezembro(venc, comp)) { ignorados++; continue; }
+      const nomeForn = fornecedor || 'Fornecedor Não Informado';
+      if (jaExisteNaBase(nomeForn, valor, venc)) { duplicados++; continue; }
+      if (!regras[nomeForn]) novasRegras[nomeForn] = 'Variável • Compras';
+      let rawBoleto = idxBoleto >= 0 ? (cols[idxBoleto] || '') : '';
+      const matchUrl = rawBoleto.match(/https?:\/\/[^\s,)]+/);
+      novosRegistros.push({
+        id: 'N-' + Date.now() + '-' + i, origem: 'Notion', fornecedor: nomeForn, empresa: cols[idxEmp] || 'TeG Matriz',
+        vencimento: venc, competencia: comp || '12/2026', valor, status: statusNorm, codigo: cols[idxCod] || '',
+        setor: '-', banco: '', comprovante: '', comprovante_url: '', boleto_url: matchUrl ? matchUrl[0] : '', nota_url: ''
+      });
+    }
+
+    if (novosRegistros.length > 0) {
+      const regrasArray = Object.entries(novasRegras).map(([fornecedor, classificacao]) => ({ fornecedor, classificacao }));
+      if (regrasArray.length > 0) await db.from('regras_fornecedores').upsert(regrasArray);
+      await db.from('lancamentos').insert(novosRegistros);
+    }
+    await carregarDadosNuvem();
+    alert(`${novosRegistros.length} importados! (${duplicados} duplicados, ${ignorados} filtrados)`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function importarCSVExtras(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const apenasDezembro = document.getElementById('chkApenasDezembro').checked;
+  const reader = new FileReader();
+
+  reader.onload = async function(evt) {
+    const rows = parseFullCSV(evt.target.result);
+    if (rows.length < 2) return alert('Arquivo CSV vazio.');
+    const headers = rows[0].map(h => h.toLowerCase().trim());
+
+    const idxId = headers.findIndex(h => h === 'id_unico' || h === 'id');
+    const idxNome = headers.findIndex(h =>
+      h.includes('nome') || h.includes('fornecedor') ||
+      h.includes('colaborador') || h.includes('beneficiario') || h.includes('beneficiário')
+    );
+    const idxData = headers.findIndex(h =>
+      h.includes('vencimento') || h.includes('data') || h.includes('pagamento')
+    );
+    const idxVal = headers.findIndex(h => h === 'valor' || h.includes('valor'));
+    const idxPix = headers.findIndex(h => h.includes('chave pix') || h.includes('pix'));
+    const idxSetor = headers.findIndex(h => h.includes('setor') || h.includes('praca') || h.includes('praça'));
+    const idxStatus = headers.findIndex(h => h === 'status');
+
+    const novosRegistros = [];
+    let ignorados = 0, duplicados = 0;
+
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const idUnico = idxId >= 0 ? (cols[idxId] || '').trim() : '';
+      let nome = (idxNome >= 0 && cols[idxNome]) ? cols[idxNome].trim() : '';
+
+      if (!nome) {
+        for (let j = 0; j < cols.length; j++) {
+          if (j !== idxId && j !== idxData && j !== idxVal && cols[j] && cols[j].trim().length > 3) {
+            nome = cols[j].trim();
+            break;
+          }
+        }
+      }
+
+      const valor = parseBRL(cols[idxVal] || 0);
+      if (!valor && !nome) continue;
+
+      const statusCsv = idxStatus >= 0 ? (cols[idxStatus] || '').toLowerCase() : '';
+      if (statusCsv.includes('cancel') || statusCsv.includes('não pagar') || statusCsv.includes('nao pagar') || statusCsv.includes('errado')) {
+        ignorados++;
+        continue;
+      }
+
+      const dataBruta = (idxData >= 0 && cols[idxData]) ? cols[idxData].trim() : '';
+      const vencExibicao = formatarDataExibicaoBR(dataBruta) || 'Hoje';
+
+      if (apenasDezembro && !ehDezembro(vencExibicao)) {
+        ignorados++;
+        continue;
+      }
+
+      const nomeForn = nome || 'Freelancer';
+      if (jaExisteNaBase(nomeForn, valor, vencExibicao, idUnico)) {
+        duplicados++;
+        continue;
+      }
+
+      novosRegistros.push({
+        id: idUnico || ('E-' + Date.now() + '-' + i),
+        origem: 'Extras Forms',
+        fornecedor: nomeForn,
+        empresa: 'TeG Matriz',
+        vencimento: vencExibicao,
+        competencia: vencExibicao.includes('/') ? vencExibicao.split('/').slice(1).join('/') : '12/2026',
+        valor,
+        status: 'Agendado',
+        codigo: idxPix >= 0 ? (cols[idxPix] || '') : '',
+        setor: idxSetor >= 0 ? (cols[idxSetor] || 'Outro') : 'Outro',
+        banco: '',
+        comprovante: '',
+        comprovante_url: '',
+        boleto_url: '',
+        nota_url: ''
+      });
+    }
+
+    if (novosRegistros.length > 0) {
+      await db.from('lancamentos').insert(novosRegistros);
+    }
+    await carregarDadosNuvem();
+    alert(`${novosRegistros.length} Extras importados!\n• ${duplicados} duplicados ignorados\n• ${ignorados} filtrados/cancelados`);
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function getFiltered() {
+  const emp = document.getElementById('filterEmpresa').value;
+  const mes = document.getElementById('filterMes').value;
+  return lancamentos.filter(item => (emp === 'TODAS' || item.empresa === emp) && (mes === 'TODOS' || item.competencia === mes));
+}
+
+function getFilteredTabela(dadosBase) {
+  const busca = (document.getElementById('tbl-busca')?.value || '').toLowerCase().trim();
+  const fData = (document.getElementById('tbl-data')?.value || '').trim();
+  const fStatus = document.getElementById('tbl-status')?.value || 'TODOS';
+  const fOrigem = document.getElementById('tbl-origem')?.value || 'TODAS';
+  const fAnexo = document.getElementById('tbl-anexo')?.value || 'TODOS';
+  const fOrdem = document.getElementById('tbl-ordem')?.value || 'RECENTE';
+
+  let lista = dadosBase.filter(item => {
+    const st = String(item.status || '').trim();
+    if (fStatus === 'AGENDADO_COM_COMP') { if (st.toLowerCase() !== 'agendado' || !item.comprovante_url) return false; }
+    else if (fStatus !== 'TODOS') { if (st.toLowerCase() !== fStatus.toLowerCase()) return false; }
+
+    if (fOrigem !== 'TODAS' && item.origem !== fOrigem) return false;
+    if (fData && normalizarDataParaISO(item.vencimento) !== fData) return false;
+
+    if (fAnexo === 'SEM_BOLETO' && item.boleto_url) return false;
+    if (fAnexo === 'COM_BOLETO' && !item.boleto_url) return false;
+    if (fAnexo === 'SEM_NOTA' && item.nota_url) return false;
+    if (fAnexo === 'COM_NOTA' && !item.nota_url) return false;
+    if (fAnexo === 'SEM_COMP' && item.comprovante_url) return false;
+    if (fAnexo === 'COM_COMP' && !item.comprovante_url) return false;
+
+    if (busca) {
+      const textoLinha = `${item.fornecedor} ${item.vencimento} ${item.setor || ''} ${formatBRL(item.valor)} ${item.valor.toFixed(2).replace('.', ',')} ${item.banco || ''}`.toLowerCase();
+      if (!textoLinha.includes(busca)) return false;
+    }
+    return true;
+  });
+
+  if (fOrdem === 'VENC_ASC') lista = [...lista].sort((a, b) => extrairTimestampVencimento(a.vencimento) - extrairTimestampVencimento(b.vencimento));
+  else if (fOrdem === 'VALOR_DESC') lista = [...lista].sort((a, b) => b.valor - a.valor);
+  else if (fOrdem === 'FORN_ASC') lista = [...lista].sort((a, b) => a.fornecedor.localeCompare(b.fornecedor, 'pt-BR'));
+  return lista;
+}
+
+function renderAll() {
+  const selMes = document.getElementById('filterMes');
+  const finSelMes = document.getElementById('finFilterMes');
+  const currentMes = selMes.value;
+  const meses = [...new Set(lancamentos.map(l => l.competencia).filter(Boolean))];
+
+  selMes.innerHTML = '<option value="TODOS">Competência: Todas</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+  finSelMes.innerHTML = '<option value="TODOS">Mês: Todos</option>' + meses.map(m => `<option value="${m}" ${m === currentMes ? 'selected' : ''}>${m}</option>`).join('');
+
+  const dados = getFiltered();
+  const agendados = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+  const pagos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'pago');
+  const novos = dados.filter(d => String(d.status || '').trim().toLowerCase() === 'novo');
+
+  document.getElementById('badge-pagar').textContent = agendados.length;
+  document.getElementById('fbadge-pagar').textContent = agendados.length;
+  document.getElementById('badge-novos').textContent = novos.length;
+
+  const btnLiberar = document.getElementById('btn-liberar-novos');
+  if (novos.length > 0) {
+    btnLiberar.classList.remove('hidden');
+    btnLiberar.innerHTML = `<i data-lucide="check-square" class="w-4 h-4"></i> Liberar Todos "Novo" (${novos.length})`;
+  } else btnLiberar.classList.add('hidden');
+
+  const totalAgendado = agendados.reduce((s, x) => s + x.valor, 0);
+  const totalPago = pagos.reduce((s, x) => s + x.valor, 0);
+  document.getElementById('kpi-total-hoje').textContent = formatBRL(totalAgendado);
+  document.getElementById('kpi-quitado-hoje').textContent = `Já pago: ${formatBRL(totalPago)}`;
+  document.getElementById('fin-qtd-contas').textContent = `${agendados.length} ${agendados.length === 1 ? 'conta' : 'contas'}`;
+
+  // Cards Visão Financeiro
+  const listaPagar = document.getElementById('lista-pagar-hoje');
+  listaPagar.innerHTML = agendados.length === 0
+    ? `<div class="card p-8 text-center space-y-2 border-slate-800"><div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div><p class="text-base font-bold text-white">Tudo pago por hoje!</p><p class="text-xs text-slate-400">Nenhuma conta com status Agendado pendente.</p></div>`
+    : agendados.map(item => {
+        const foiCopiado = codigosCopiados.has(item.id);
+        const isExtra = item.origem === 'Extras Forms';
+        const isRH = item.origem === 'Folha / RH';
+        const originBadge = isExtra
+          ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"><i data-lucide="user-check" class="w-3 h-3"></i> Extra</span>`
+          : isRH
+            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"><i data-lucide="briefcase" class="w-3 h-3"></i> ${item.setor || 'Folha / RH'}</span>`
+            : `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i data-lucide="truck" class="w-3 h-3"></i> Fornecedor</span>`;
+        return `
+          <div class="card p-4 space-y-3 border-slate-800 hover:border-slate-700 transition">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  ${originBadge}
+                  <span class="text-[10px] text-slate-400 bg-[#090E1A] px-2 py-0.5 rounded border border-slate-800">${item.empresa}</span>
+                </div>
+                <h3 class="font-extrabold text-base text-white truncate">${item.fornecedor}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Vencimento: ${item.vencimento}</p>
+              </div>
+              <span class="font-extrabold text-lg text-emerald-400 whitespace-nowrap tabular-nums">${formatBRL(item.valor)}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              ${item.boleto_url
+                ? `<button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="inline-flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30 px-3 py-1.5 rounded-xl text-xs font-bold"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Ver Boleto / Guia</button>`
+                : `<span class="inline-flex items-center gap-1.5 bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 px-3 py-1.5 rounded-xl text-[11px] font-semibold"><i data-lucide="zap" class="w-3 h-3"></i> PIX Direto (Sem Boleto)</span>`}
+              ${foiCopiado ? `<span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Copiado</span>` : ''}
+            </div>
+            ${item.codigo
+              ? `<button onclick="copiarCodigoFin('${item.id}', '${item.codigo.replace(/'/g, "\\'")}')" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 ${foiCopiado ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'}"><i data-lucide="${foiCopiado ? 'check' : 'copy'}" class="w-3.5 h-3.5"></i> ${foiCopiado ? 'Copiado! Colar no Banco' : 'Copiar Código de Barras / PIX'}</button>`
+              : `<div class="text-center py-2 rounded-xl bg-[#090E1A] text-slate-500 text-xs">Sem código cadastrado — confira o documento acima</div>`}
+          </div>`;
+      }).join('');
+
+  // Pagos
+  const boxPagos = document.getElementById('box-pagos-hoje');
+  const listaPagos = document.getElementById('lista-pagos-hoje');
+  if (pagos.length > 0) {
+    boxPagos.classList.remove('hidden');
+    document.getElementById('titulo-pagos-hoje').textContent = `Pagos (${pagos.length} • ${formatBRL(totalPago)})`;
+    listaPagos.innerHTML = pagos.map(p => `
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-200 truncate">${p.fornecedor}</p>
+          <p class="text-[11px] text-slate-400 tabular-nums">${formatBRL(p.valor)} ${p.banco ? '• ' + p.banco : ''}</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${p.boleto_url ? `<button onclick="abrirDocumentoUrl('${p.boleto_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Boleto</button>` : ''}
+          ${p.comprovante_url ? `<button onclick="abrirDocumentoUrl('${p.comprovante_url}', '${p.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[11px] font-bold">Recibo</button>` : ''}
+        </div>
+      </div>`).join('');
+  } else boxPagos.classList.add('hidden');
+
+  // Pendentes de vínculo
+  const boxPend = document.getElementById('box-pendentes-vinculo');
+  const listaPend = document.getElementById('lista-pendentes-vinculo');
+  if (comprovantesSemVinculo.length > 0) {
+    boxPend.classList.remove('hidden');
+    listaPend.innerHTML = comprovantesSemVinculo.map((c, idx) => `
+      <div class="p-3 rounded-xl bg-[#090E1A] border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="text-xs"><span class="font-bold text-white">${c.name}</span><span class="text-slate-400 ml-2">Banco: ${c.banco || '-'} • Valor lido: ${c.valorLido ? formatBRL(c.valorLido) : '-'}</span></div>
+        <div class="flex items-center gap-2">
+          <select id="sel-vinc-${idx}" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-white">${agendados.map(a => `<option value="${a.id}">${a.fornecedor} (${formatBRL(a.valor)})</option>`).join('')}</select>
+          <button onclick="vincularManualAdmin(${idx})" class="btn-primary px-3 py-1.5 rounded-lg text-xs">Vincular</button>
+          <button onclick="descartarPendente(${idx})" class="text-slate-400 hover:text-rose-400 text-xs px-2">✕</button>
+        </div>
+      </div>`).join('');
+  } else boxPend.classList.add('hidden');
+
+  // Regras De-Para
+  const listaRegras = document.getElementById('lista-regras');
+  const fornecedoresUnicos = Object.keys(regras);
+  listaRegras.innerHTML = fornecedoresUnicos.length === 0 ? `<p class="text-xs text-slate-500 col-span-3">Sem regras ainda.</p>` : fornecedoresUnicos.map(f => `
+    <div class="p-3 rounded-xl bg-[#090E1A] border border-slate-800 flex items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-slate-200 truncate" title="${f}">${f}</span>
+      <select onchange="alterarRegra('${f.replace(/'/g, "\\'")}', this.value)" class="bg-slate-800 text-[11px] font-bold rounded-lg px-2 py-1 text-emerald-300 border border-slate-700 focus:outline-none">
+        <option value="Custo Fixo" ${regras[f] === 'Custo Fixo' ? 'selected' : ''}>Custo Fixo</option>
+        <option value="Folha / RH" ${regras[f] === 'Folha / RH' ? 'selected' : ''}>Folha / RH</option>
+        <option value="Variável • Compras" ${regras[f] === 'Variável • Compras' ? 'selected' : ''}>Variável • Compras</option>
+      </select>
+    </div>`).join('');
+
+  // Tabela Geral
+  const dadosTabela = getFilteredTabela(dados);
+  const somaTabela = dadosTabela.reduce((s, x) => s + x.valor, 0);
+  const badgeCont = document.getElementById('badge-contador-tabela');
+  if (badgeCont) badgeCont.textContent = `${dadosTabela.length} ${dadosTabela.length === 1 ? 'item' : 'itens'} • ${formatBRL(somaTabela)}`;
+
+  const tbody = document.getElementById('tabela-geral');
+  tbody.innerHTML = dadosTabela.length === 0
+    ? `<tr><td colspan="10" class="py-8 text-center text-slate-500">Nenhum lançamento encontrado com os filtros selecionados.</td></tr>`
+    : dadosTabela.map(item => {
+        const st = String(item.status || '').trim().toLowerCase();
+        const isRH = item.origem === 'Folha / RH';
+        const isExtra = item.origem === 'Extras Forms';
+        return `
+          <tr class="hover:bg-slate-800/35 transition">
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded ${isRH ? 'bg-amber-500/15 text-amber-300' : isExtra ? 'bg-indigo-500/15 text-indigo-400' : 'bg-emerald-500/15 text-emerald-400'}">
+                ${isRH ? 'Folha/RH' : isExtra ? 'Extras' : 'Notion'}
+              </span>
+              ${isRH && item.setor && item.setor !== '-' ? `<div class="text-[10px] text-amber-400/80 mt-0.5">${item.setor}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 font-semibold text-white">${item.fornecedor}</td>
+            <td class="py-3 px-3 text-slate-300 tabular-nums">${item.vencimento}</td>
+            <td class="py-3 px-3 font-bold text-slate-100 tabular-nums">${formatBRL(item.valor)}</td>
+            <td class="py-3 px-3">
+              ${item.boleto_url
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.boleto_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Documento')" class="bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="eye" class="w-3 h-3"></i> Ver</button><button onclick="removerBoletoLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-sky-300 underline">+ Anexar<input type="file" accept=".pdf,image/*" onchange="anexarBoletoLinha('${item.id}', event)" class="hidden" /></label>`}
+            </td>
+            <td class="py-3 px-3">
+              ${item.nota_url
+                ? `<div class="inline-flex items-center gap-1"><button onclick="abrirDocumentoUrl('${item.nota_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Nota Fiscal')" class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> NF</button><button onclick="removerNotaLinha('${item.id}')" class="text-slate-400 hover:text-rose-400 px-1 text-xs font-bold">✕</button></div>`
+                : `<label class="cursor-pointer text-[11px] text-slate-400 hover:text-amber-300 underline">+ Nota<input type="file" accept=".pdf,image/*" onchange="anexarNotaLinha('${item.id}', event)" class="hidden" /></label>`}
+            </td>
+            <td class="py-3 px-3">
+              <select onchange="alterarStatus('${item.id}', this.value)" class="bg-[#090E1A] border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold ${st === 'pago' ? 'text-emerald-400' : st === 'agendado' ? 'text-sky-400' : 'text-amber-300'}">
+                <option value="Novo" ${st === 'novo' ? 'selected' : ''}>Novo</option>
+                <option value="Agendado" ${st === 'agendado' ? 'selected' : ''}>Agendado</option>
+                <option value="Pago" ${st === 'pago' ? 'selected' : ''}>Pago</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <select onchange="alterarBancoLinha('${item.id}', this.value)" class="bg-[#090E1A] border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200">
+                <option value="" ${!item.banco ? 'selected' : ''}>-</option>
+                <option value="SICRED" ${item.banco === 'SICRED' ? 'selected' : ''}>SICRED</option>
+                <option value="MERCADO PAGO" ${item.banco === 'MERCADO PAGO' ? 'selected' : ''}>MERCADO PAGO</option>
+                <option value="BRADESCO" ${item.banco === 'BRADESCO' ? 'selected' : ''}>BRADESCO</option>
+                <option value="PICK PAY" ${item.banco === 'PICK PAY' ? 'selected' : ''}>PICK PAY</option>
+                <option value="PAGBANK" ${item.banco === 'PAGBANK' ? 'selected' : ''}>PAGBANK</option>
+                <option value="STONE" ${item.banco === 'STONE' ? 'selected' : ''}>STONE</option>
+                <option value="DINHEIRO EM ESPECIE" ${item.banco === 'DINHEIRO EM ESPECIE' ? 'selected' : ''}>DINHEIRO EM ESPECIE</option>
+                <option value="INFINITEPAY" ${item.banco === 'INFINITEPAY' ? 'selected' : ''}>INFINITEPAY</option>
+                <option value="PAGSEGURO" ${item.banco === 'PAGSEGURO' ? 'selected' : ''}>PAGSEGURO</option>
+                <option value="ITAU" ${item.banco === 'ITAU' ? 'selected' : ''}>ITAU</option>
+              </select>
+            </td>
+            <td class="py-3 px-3">${item.comprovante_url ? `<button onclick="abrirDocumentoUrl('${item.comprovante_url}', '${item.fornecedor.replace(/'/g, "\\'")} • Comprovante')" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i> Abrir</button>` : `<span class="text-slate-500">-</span>`}</td>
+            <td class="py-3 px-4 text-right"><button onclick="excluirItem('${item.id}')" class="text-rose-400 hover:text-rose-300 text-[11px] font-semibold">Excluir</button></td>
+          </tr>`;
+      }).join('');
+
+  // ================= DASHBOARD EXECUTIVO (SHIM.HTML) =================
+  const totalGeral = dados.reduce((s, x) => s + x.valor, 0);
+  const valRH = dados.filter(x => x.origem === 'Folha / RH' || regras[x.fornecedor] === 'Folha / RH').reduce((s, x) => s + x.valor, 0);
+  const valFixo = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] === 'Custo Fixo').reduce((s, x) => s + x.valor, 0);
+  const valCompras = dados.filter(x => x.origem === 'Notion' && regras[x.fornecedor] !== 'Custo Fixo' && regras[x.fornecedor] !== 'Folha / RH').reduce((s, x) => s + x.valor, 0);
+  const extrasArr = dados.filter(x => x.origem === 'Extras Forms');
+  const valExtras = extrasArr.reduce((s, x) => s + x.valor, 0);
+
+  const pctCompras = totalGeral > 0 ? Math.round((valCompras / totalGeral) * 100) : 0;
+  const pctFixo = totalGeral > 0 ? Math.round((valFixo / totalGeral) * 100) : 0;
+  const pctRH = totalGeral > 0 ? Math.round((valRH / totalGeral) * 100) : 0;
+  const pctExtras = totalGeral > 0 ? Math.max(0, 100 - pctCompras - pctFixo - pctRH) : 0;
+
+  document.getElementById('dash-total').textContent = formatBRL(totalGeral);
+  document.getElementById('dash-total-sub').textContent = `${dados.length} lançamentos`;
+  document.getElementById('dash-fixo').textContent = formatBRL(valFixo);
+  document.getElementById('dash-fixo-pct').textContent = `${pctFixo}%`;
+  document.getElementById('dash-rh').textContent = formatBRL(valRH);
+  document.getElementById('dash-rh-pct').textContent = `${pctRH}%`;
+  document.getElementById('dash-var-compras').textContent = formatBRL(valCompras);
+  document.getElementById('dash-var-compras-pct').textContent = `${pctCompras}%`;
+  document.getElementById('dash-var-extras').textContent = formatBRL(valExtras);
+  document.getElementById('dash-var-extras-pct').textContent = `${pctExtras}%`;
+  document.getElementById('dash-extras-sub').textContent = `${extrasArr.length} diárias`;
+
+  // Gráfico de Rosca SVG
+  document.getElementById('donut-compras').setAttribute('stroke-dasharray', `${pctCompras}, 100`);
+  document.getElementById('donut-compras').setAttribute('stroke-dashoffset', `0`);
+  document.getElementById('donut-fixo').setAttribute('stroke-dasharray', `${pctFixo}, 100`);
+  document.getElementById('donut-fixo').setAttribute('stroke-dashoffset', `-${pctCompras}`);
+  document.getElementById('donut-rh').setAttribute('stroke-dasharray', `${pctRH}, 100`);
+  document.getElementById('donut-rh').setAttribute('stroke-dashoffset', `-${pctCompras + pctFixo}`);
+  document.getElementById('donut-extras').setAttribute('stroke-dasharray', `${pctExtras}, 100`);
+  document.getElementById('donut-extras').setAttribute('stroke-dashoffset', `-${pctCompras + pctFixo + pctRH}`);
+
+  document.getElementById('donut-variavel-pct').textContent = `${pctCompras + pctExtras}%`;
+  document.getElementById('leg-compras').textContent = formatBRL(valCompras);
+  document.getElementById('leg-fixo').textContent = formatBRL(valFixo);
+  document.getElementById('leg-rh').textContent = formatBRL(valRH);
+  document.getElementById('leg-extras').textContent = formatBRL(valExtras);
+
+  document.getElementById('stack-compras').style.width = `${pctCompras}%`;
+  document.getElementById('stack-fixo').style.width = `${pctFixo}%`;
+  document.getElementById('stack-rh').style.width = `${pctRH}%`;
+  document.getElementById('stack-extras').style.width = `${pctExtras}%`;
+
+  // Extras por Setor com Barras de Progresso
+  const setores = {};
+  extrasArr.forEach(x => {
+    const s = x.setor || 'Outro';
+    setores[s] = (setores[s] || 0) + x.valor;
+  });
+  const maxSetor = Math.max(...Object.values(setores), 1);
+  document.getElementById('extras-sector-total').textContent = `Total: ${formatBRL(valExtras)}`;
+  document.getElementById('dash-setores').innerHTML = Object.keys(setores).length === 0
+    ? '<p class="text-xs text-slate-500">Sem extras no período.</p>'
+    : Object.entries(setores).sort((a, b) => b[1] - a[1]).map(([s, v]) => {
+        const w = Math.max(6, Math.round((v / maxSetor) * 100));
+        const share = valExtras > 0 ? Math.round((v / valExtras) * 100) : 0;
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">${s}</span>
+              <span class="font-bold text-white tabular-nums">${formatBRL(v)} <span class="text-slate-400 font-normal">(${share}%)</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-[#090E1A] border border-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-indigo-500 to-indigo-400 rounded-full transition-all duration-500" style="width: ${w}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+  // Ranking Top 5 Fornecedores
+  const supGroups = {};
+  dados.filter(x => x.origem === 'Notion').forEach(x => {
+    if (!supGroups[x.fornecedor]) supGroups[x.fornecedor] = { amount: 0, cat: regras[x.fornecedor] || 'Variável • Compras' };
+    supGroups[x.fornecedor].amount += x.valor;
+  });
+  const top5 = Object.entries(supGroups).sort((a, b) => b[1].amount - a[1].amount).slice(0, 5);
+  const maxSupVal = top5.length > 0 ? top5[0][1].amount : 1;
+  document.getElementById('top-suppliers-list').innerHTML = top5.length === 0
+    ? '<p class="text-xs text-slate-500">Nenhum fornecedor no período.</p>'
+    : top5.map(([name, info], idx) => {
+        const w = Math.max(6, Math.round((info.amount / maxSupVal) * 100));
+        const share = totalGeral > 0 ? ((info.amount / totalGeral) * 100).toFixed(1) : '0.0';
+        const isFixo = info.cat === 'Custo Fixo';
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded bg-[#090E1A] border border-slate-800 text-slate-400 font-bold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="font-semibold text-white truncate">${name}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 hidden sm:inline ${isFixo ? 'bg-sky-500/10 text-sky-400' : 'bg-emerald-500/10 text-emerald-400'}">${info.cat}</span>
+              </div>
+              <div class="shrink-0 ml-2 tabular-nums">
+                <span class="font-bold text-white">${formatBRL(info.amount)}</span>
+                <span class="text-[11px] text-slate-400 ml-1">(${share}%)</span>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-[#090E1A] border border-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${isFixo ? 'bg-sky-400' : 'bg-emerald-500'} rounded-full transition-all duration-500" style="width: ${w}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+  // Resumo de Saídas por Banco
+  const bancos = {};
+  pagos.forEach(x => { const b = x.banco || 'Sem Banco'; bancos[b] = (bancos[b] || 0) + x.valor; });
+  document.getElementById('dash-bancos').innerHTML = Object.keys(bancos).length === 0
+    ? '<p class="text-xs text-slate-500">Sem pagamentos registrados.</p>'
+    : Object.entries(bancos).sort((a, b) => b[1] - a[1]).map(([b, v]) => `
+        <div class="bg-[#090E1A] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xs font-bold">${b.charAt(0)}</div>
+            <span class="text-xs font-semibold text-white">${b}</span>
+          </div>
+          <span class="text-xs sm:text-sm font-extrabold text-emerald-400 tabular-nums">${formatBRL(v)}</span>
+        </div>`).join('');
+
+  if (abaAtual === 'calendario') renderCalendario();
+  refreshIcons();
+}
+
+function copiarCodigoFin(id, cod) { navigator.clipboard.writeText(cod); codigosCopiados.add(id); renderAll(); }
+async function alterarRegra(forn, val) { await db.from('regras_fornecedores').upsert({ fornecedor: forn, classificacao: val }); await carregarDadosNuvem(); }
+
+function detectarBancoNoTexto(texto) {
+  const t = texto.toLowerCase();
+  if (t.includes('sicredi') || t.includes('sicred')) return 'SICRED';
+  if (t.includes('mercado pago') || t.includes('mercadopago')) return 'MERCADO PAGO';
+  if (t.includes('bradesco')) return 'BRADESCO';
+  if (t.includes('picpay') || t.includes('pick pay')) return 'PICK PAY';
+  if (t.includes('pagbank')) return 'PAGBANK';
+  if (t.includes('pagseguro')) return 'PAGSEGURO';
+  if (t.includes('stone')) return 'STONE';
+  if (t.includes('infinitepay') || t.includes('infinite pay')) return 'INFINITEPAY';
+  if (t.includes('itaú') || t.includes('itau')) return 'ITAU';
+  if (t.includes('dinheiro') || t.includes('espécie') || t.includes('especie')) return 'DINHEIRO EM ESPECIE';
+  return '';
+}
+
+async function lerTextoPDF(file) {
+  try {
+    if (!window.pdfjsLib) return '';
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let fullText = '';
+    for (let p = 1; p <= Math.min(pdf.numPages, 2); p++) {
+      const content = await (await pdf.getPage(p)).getTextContent();
+      fullText += ' ' + content.items.map(i => i.str).join(' ');
+    }
+    return fullText;
+  } catch (err) { return ''; }
+}
+
+async function processarComprovantesAutomatico(e) {
+  const files = Array.from(e.target.files); if (!files.length) return;
+  const btn = document.getElementById('btn-upload-fin');
+  btn.disabled = true;
+  const agendados = getFiltered().filter(d => String(d.status || '').trim().toLowerCase() === 'agendado');
+  let baixadosAuto = 0, enviadosRevisao = 0;
+
+  for (let idx = 0; idx < files.length; idx++) {
+    const file = files[idx];
+    btn.textContent = `Lendo ${idx + 1}/${files.length}...`;
+    const publicUrl = await uploadArquivoStorage(file, 'comp_');
+    let textoInterno = file.name;
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    textoInterno += ' ' + (isPdf ? await lerTextoPDF(file) : await lerTextoImagemOCR(file));
+
+    const valoresEncontrados = extrairValoresAvancado(textoInterno);
+    const bancoDetectado = detectarBancoNoTexto(textoInterno);
+    const textoBusca = normalizarTextoBusca(textoInterno);
+
+    const candValor = agendados.filter(a => !a._matched && valoresEncontrados.some(v => Math.abs(v - a.valor) <= 0.05));
+    let match = candValor.length === 1 ? candValor[0] : (candValor.find(a => fornecedorBateComTexto(a.fornecedor, textoBusca)) || null);
+
+    if (match) {
+      match._matched = true;
+      await db.from('lancamentos').update({ status: 'Pago', banco: bancoDetectado || match.banco || '', comprovante: file.name, comprovante_url: publicUrl }).eq('id', match.id);
+      baixadosAuto++;
+    } else {
+      comprovantesSemVinculo.push({ name: file.name, publicUrl, banco: bancoDetectado, valorLido: valoresEncontrados[0] || 0 });
+      enviadosRevisao++;
+    }
+  }
+
+  localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+  await carregarDadosNuvem();
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="upload-cloud" class="w-5 h-5"></i> Enviar Comprovantes Pagos';
+  refreshIcons();
+  e.target.value = '';
+  mostrarToastFin(baixadosAuto > 0 ? `${baixadosAuto} baixado(s) automaticamente!` : `${enviadosRevisao} enviado(s) para conferência.`);
+}
+
+async function vincularManualAdmin(idx) {
+  const comp = comprovantesSemVinculo[idx];
+  const contaId = document.getElementById('sel-vinc-' + idx)?.value;
+  if (!comp || !contaId) return;
+  await db.from('lancamentos').update({ status: 'Pago', banco: comp.banco || '', comprovante: comp.name, comprovante_url: comp.publicUrl }).eq('id', contaId);
+  comprovantesSemVinculo.splice(idx, 1);
+  localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo));
+  await carregarDadosNuvem();
+}
+
+function descartarPendente(idx) { comprovantesSemVinculo.splice(idx, 1); localStorage.setItem('finteg_sem_vinculo', JSON.stringify(comprovantesSemVinculo)); renderAll(); }
+
+function fecharModalDocumento() {
+  document.getElementById('modal-preview').classList.add('hidden');
+  document.getElementById('modal-preview-body').innerHTML = '';
+}
+
+async function abrirDocumentoUrl(url, titulo) {
+  if (!url) return;
+  const modal = document.getElementById('modal-preview');
+  const body = document.getElementById('modal-preview-body');
+  document.getElementById('modal-preview-titulo').textContent = titulo;
+  modal.classList.remove('hidden');
+
+  const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+  if (!isPdf) {
+    body.innerHTML = `<img src="${url}" class="max-h-[75vh] w-auto object-contain rounded-lg" />`;
+    return;
+  }
+
+  body.innerHTML = `<div class="py-12 text-center text-xs text-sky-300 font-semibold">Carregando documento PDF dentro do app...</div>`;
+  try {
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    body.innerHTML = '';
+    const totalPaginas = Math.min(pdf.numPages, 3);
+    for (let p = 1; p <= totalPaginas; p++) {
+      const page = await pdf.getPage(p);
+      const viewport = page.getViewport({ scale: 1.8 });
+      const canvas = document.createElement('canvas');
+      canvas.className = 'w-full h-auto rounded-lg shadow-lg bg-white';
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      body.appendChild(canvas);
+    }
+  } catch (err) {
+    body.innerHTML = `
+      <div class="p-6 text-center space-y-3">
+        <p class="text-xs text-slate-300">Não foi possível renderizar a prévia direta neste navegador.</p>
+        <a href="${url}" target="_blank" class="inline-block btn-primary px-4 py-2 rounded-xl text-xs">Abrir PDF Externo</a>
+      </div>`;
+  }
+}
+
+function exportarCSVGestorWeb() {
+  if (!lancamentos.length) return alert('Sem dados.');
+  const header = [
+    'ID_Unico', 'Fornecedor_Colaborador', 'Empresa', 'Vencimento',
+    'Data_Pagamento', 'Valor', 'Classificacao_Custo', 'Status',
+    'Banco_Saida', 'Link_Boleto', 'Link_Comprovante', 'Link_Nota_Fiscal'
+  ];
+  const rows = lancamentos.map(l => {
+    const empresaLimpa = String(l.empresa || '').replace(/^TeG\s+/i, '').trim() || 'Matriz';
+    const dataPgto = (l.status && l.status.toLowerCase() === 'pago') ? (l.data_pagamento || l.vencimento || '') : '';
+    const classifExport = l.origem === 'Extras Forms'
+      ? `Variável • Extras (${l.setor})`
+      : l.origem === 'Folha / RH'
+      ? `Folha / RH (${l.setor})`
+      : (regras[l.fornecedor] || 'Variável • Compras');
+    return [
+      l.id || '',
+      `"${l.fornecedor}"`,
+      `"${empresaLimpa}"`,
+      l.vencimento || '',
+      dataPgto,
+      l.valor.toFixed(2).replace('.', ','),
+      `"${classifExport}"`,
+      l.status,
+      `"${l.banco || ''}"`,
+      `"${l.boleto_url || ''}"`,
+      `"${l.comprovante_url || ''}"`,
+      `"${l.nota_url || ''}"`
+    ].join(';');
+  });
+  const blob = new Blob(['\uFEFF' + [header.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Fechamento_FINTEG_GW.csv';
+  a.click();
+}
+
+aplicarModoTela();
+refreshIcons();
+carregarDadosNuvem();
+</script>
+</body>
+</html>
